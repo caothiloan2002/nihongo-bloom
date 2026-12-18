@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { latestLessonId } from "@/db/queries/lessons";
@@ -19,5 +20,12 @@ async function OpenLatest() {
   const user = await requireUser();
   const id = await latestLessonId(user.id);
   if (id) redirect(`/lessons/${id}`);
-  return <p className={styles.empty}>Chưa có bài học nào.</p>;
+  return (
+    <div className={styles.empty}>
+      <p>Chưa có bài học nào.</p>
+      <Link className="btn pk" href="/lessons/new">
+        + Thêm bài học đầu tiên
+      </Link>
+    </div>
+  );
 }

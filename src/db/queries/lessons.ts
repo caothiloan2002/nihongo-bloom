@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
 import { lessonInputSchema, type Lesson, type LessonInput } from "@/lib/lesson-schema";
 import { db } from "../client";
 import {
@@ -102,6 +102,114 @@ export async function createLesson(userId: string, input: LessonInput): Promise<
 
   await db.batch(queries);
   return lessonId;
+}
+
+export type RowIds = { vocab: (string | null)[]; grammar: (string | null)[]; gquiz: (string | null)[]; trans: (string | null)[] };
+
+/**
+ * Replaces a lesson's content. Rows whose id (from `ids`, same order as the lesson's arrays)
+ * already belongs to this lesson are updated in place, so the user's progress on them is kept;
+ * other rows get fresh ids; rows no longer present are deleted (their progress cascades).
+ * Returns false if the lesson is not the user's.
+ */
+export async function updateLesson(userId: string, lessonId: string, input: LessonInput, ids: RowIds): Promise<boolean> {
+  const lesson: Lesson = lessonInputSchema.parse(input);
+  const [owned] = await db
+    .select({ no: lessons.no })
+    .from(lessons)
+    .where(and(eq(lessons.id, lessonId), eq(lessons.userId, userId)))
+    .limit(1);
+  if (!owned) return false;
+
+  const [ev, eg, eq_, et] = await db.batch([
+    db.select({ id: vocab.id }).from(vocab).where(eq(vocab.lessonId, lessonId)),
+    db.select({ id: grammar.id }).from(grammar).where(eq(grammar.lessonId, lessonId)),
+    db.select({ id: grammarQuiz.id }).from(grammarQuiz).where(eq(grammarQuiz.lessonId, lessonId)),
+    db.select({ id: translations.id }).from(translations).where(eq(translations.lessonId, lessonId)),
+  ]);
+
+  // Only ids that really are rows of this lesson are trusted; anything else becomes a new row.
+  const resolve = (existing: { id: string }[], given: (string | null)[], count: number) => {
+    const known = new Set(existing.map((r) => r.id));
+    const used = new Set<string>();
+    const out = Array.from({ length: count }, (_, i) => {
+      const id = given[i];
+      if (id && known.has(id) && !used.has(id)) {
+        used.add(id);
+        return { id, isNew: false };
+      }
+      return { id: crypto.randomUUID(), isNew: true };
+    });
+    return { rows: out, removed: [...known].filter((id) => !used.has(id)) };
+  };
+  const rv = resolve(ev, ids.vocab, lesson.vocab.length);
+  const rg = resolve(eg, ids.grammar, lesson.grammar.length);
+  const rq = resolve(eq_, ids.gquiz, lesson.gquiz.length);
+  const rt = resolve(et, ids.trans, lesson.trans.length);
+
+  const queries = [
+    db
+      .update(lessons)
+      .set({
+        no: lesson.no ?? owned.no,
+        title: lesson.title,
+        titleJa: lesson.titleJa,
+        level: lesson.level,
+        topic: lesson.topic,
+        source: lesson.source,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(lessons.id, lessonId), eq(lessons.userId, userId))),
+    ...(rv.removed.length ? [db.delete(vocab).where(and(eq(vocab.lessonId, lessonId), inArray(vocab.id, rv.removed)))] : []),
+    ...(rg.removed.length ? [db.delete(grammar).where(and(eq(grammar.lessonId, lessonId), inArray(grammar.id, rg.removed)))] : []),
+    ...(rq.removed.length
+      ? [db.delete(grammarQuiz).where(and(eq(grammarQuiz.lessonId, lessonId), inArray(grammarQuiz.id, rq.removed)))]
+      : []),
+    ...(rt.removed.length
+      ? [db.delete(translations).where(and(eq(translations.lessonId, lessonId), inArray(translations.id, rt.removed)))]
+      : []),
+    ...lesson.vocab.map((v, i) => {
+      const values = {
+        pos: i,
+        w: v.w,
+        r: v.r,
+        partOfSpeech: v.pos,
+        m: v.m,
+        hv: v.hv,
+        lvl: v.lvl,
+        ex: v.ex,
+        exv: v.exv,
+        distractorsReading: v.dr,
+        distractorsKanji: v.dk,
+      };
+      const { id, isNew } = rv.rows[i];
+      return isNew
+        ? db.insert(vocab).values({ id, lessonId, ...values })
+        : db.update(vocab).set(values).where(and(eq(vocab.id, id), eq(vocab.lessonId, lessonId)));
+    }),
+    ...lesson.grammar.map((g, i) => {
+      const { id, isNew } = rg.rows[i];
+      return isNew
+        ? db.insert(grammar).values({ id, lessonId, pos: i, ...g })
+        : db.update(grammar).set({ pos: i, ...g }).where(and(eq(grammar.id, id), eq(grammar.lessonId, lessonId)));
+    }),
+    ...lesson.gquiz.map((q, i) => {
+      const values = { pos: i, ctx: q.ctx, q: q.q, options: q.o, answer: q.a, explain: q.ex };
+      const { id, isNew } = rq.rows[i];
+      return isNew
+        ? db.insert(grammarQuiz).values({ id, lessonId, ...values })
+        : db.update(grammarQuiz).set(values).where(and(eq(grammarQuiz.id, id), eq(grammarQuiz.lessonId, lessonId)));
+    }),
+    ...lesson.trans.map((t, i) => {
+      const { id, isNew } = rt.rows[i];
+      return isNew
+        ? db.insert(translations).values({ id, lessonId, pos: i, ...t })
+        : db.update(translations).set({ pos: i, ...t }).where(and(eq(translations.id, id), eq(translations.lessonId, lessonId)));
+    }),
+  ];
+
+  await db.batch(queries as [(typeof queries)[number], ...(typeof queries)[number][]]);
+  return true;
 }
 
 /** Gives a brand-new user the two built-in sample lessons from the original prototype. */

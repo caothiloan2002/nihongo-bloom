@@ -36,9 +36,9 @@ export function describeIssue(issue: z.core.$ZodIssue): string {
   if (issue.code === "too_small" && issue.origin === "array" && typeof key === "string") {
     return where(`"${key}" cần ít nhất ${String(issue.minimum)} phần tử`);
   }
-  if (issue.code === "too_small" && issue.origin === "string" && typeof key === "string" && /expected string/i.test(issue.message)) {
-    return where(`"${key}" đang trống`);
-  }
+  // Our schema's own messages (e.g. "Thiếu nghĩa (m)") already name the field.
+  const isDefault = /^(Invalid|Too (small|big)|Expected|Unrecognized)/.test(issue.message);
+  if (!isDefault) return parent ? `${parent}: ${issue.message}` : issue.message;
   const path = formatPath(issue.path);
   return path ? `${path}: ${issue.message}` : issue.message;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import {
@@ -38,15 +39,19 @@ const omitId = <T extends { id: string }>({ id, ...rest }: T) => (void id, rest)
 
 export type VocabState = Record<string, "known" | "review">;
 
-export function LessonView({ lesson }: { lesson: FullLesson }) {
+/**
+ * The study screen. With `preview` (used by the lesson editor) nothing is saved,
+ * the URL and remembered tab are left alone, and the lesson actions are hidden.
+ */
+export function LessonView({ lesson, preview = false }: { lesson: FullLesson; preview?: boolean }) {
   return (
     <ToastProvider>
-      <LessonInner lesson={lesson} />
+      <LessonInner lesson={lesson} preview={preview} />
     </ToastProvider>
   );
 }
 
-function LessonInner({ lesson }: { lesson: FullLesson }) {
+function LessonInner({ lesson, preview }: { lesson: FullLesson; preview: boolean }) {
   const toast = useToast();
   const params = useSearchParams();
   const urlTab = params.get("tab");
@@ -57,7 +62,7 @@ function LessonInner({ lesson }: { lesson: FullLesson }) {
     () => null,
   );
   const [chosenTab, setTab] = useState<TabKey | null>(null);
-  const tab: TabKey = chosenTab ?? (isTab(urlTab) ? urlTab : isTab(savedTab) ? savedTab : "vocab");
+  const tab: TabKey = chosenTab ?? (preview ? "vocab" : isTab(urlTab) ? urlTab : isTab(savedTab) ? savedTab : "vocab");
 
   // Progress lives here and is saved in the background, so the UI never waits on the network.
   const [status, setStatus] = useState(lesson.progress.status);
@@ -70,13 +75,14 @@ function LessonInner({ lesson }: { lesson: FullLesson }) {
 
   function openTab(t: TabKey) {
     setTab(t);
+    if (preview) return;
     localStorage.setItem(TAB_KEY, t);
     // Native history keeps the URL shareable without a server round trip.
     window.history.replaceState(null, "", `?tab=${t}`);
   }
 
-  const save = (p: Promise<{ ok: boolean }>) =>
-    p.then((r) => !r.ok && toast("Không lưu được tiến độ. Hãy thử lại.")).catch(() => toast("Mất kết nối, chưa lưu được."));
+  const save = (p: Promise<{ ok: boolean }> | null) =>
+    p?.then((r) => !r.ok && toast("Không lưu được tiến độ. Hãy thử lại.")).catch(() => toast("Mất kết nối, chưa lưu được."));
 
   // Any activity moves a new lesson to "in progress" (the server does the same).
   const touched = () => setStatus((s) => (s === "new" ? "doing" : s));
@@ -89,20 +95,20 @@ function LessonInner({ lesson }: { lesson: FullLesson }) {
       return next;
     });
     touched();
-    save(setVocabStateAction(lesson.id, vocabId, state));
+    save(preview ? null : setVocabStateAction(lesson.id, vocabId, state));
   };
 
   const finishQuiz = (kind: "kanji" | "grammar", pct: number) => {
     if (kind === "kanji") setKanjiBest((b) => Math.max(b ?? 0, pct));
     else setGrammarBest((b) => Math.max(b ?? 0, pct));
     touched();
-    save(recordQuizScoreAction(lesson.id, kind, pct));
+    save(preview ? null : recordQuizScoreAction(lesson.id, kind, pct));
   };
 
   const checkTranslation = (translationId: string, answer: string) => {
     setAnswers((a) => ({ ...a, [translationId]: answer }));
     touched();
-    save(saveTranslationAction(lesson.id, translationId, answer));
+    save(preview ? null : saveTranslationAction(lesson.id, translationId, answer));
   };
 
   const known = lesson.vocab.filter((v) => vocabState[v.id] === "known").length;
@@ -126,6 +132,7 @@ function LessonInner({ lesson }: { lesson: FullLesson }) {
           <Stat value={grammarBest == null ? "–" : `${grammarBest}%`} label="Điểm cao ngữ pháp" />
           <Stat value={`${doneTrans}/${lesson.trans.length}`} label="Câu đã dịch" />
         </div>
+        {!preview && (
         <div className={styles.row}>
           <select
             className="inp"
@@ -143,6 +150,9 @@ function LessonInner({ lesson }: { lesson: FullLesson }) {
               </option>
             ))}
           </select>
+          <Link className="btn gh" href={`/lessons/${lesson.id}/edit`}>
+            Sửa bài
+          </Link>
           <CopyJsonButton lesson={lesson} />
           <DeleteButton lessonId={lesson.id} />
           {lesson.source && (
@@ -151,6 +161,7 @@ function LessonInner({ lesson }: { lesson: FullLesson }) {
             </small>
           )}
         </div>
+        )}
       </section>
 
       <nav className={styles.tabs} role="tablist" aria-label="Phần học">

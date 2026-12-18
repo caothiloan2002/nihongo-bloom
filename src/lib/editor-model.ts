@@ -80,14 +80,17 @@ const list = (s: string) =>
     .filter(Boolean);
 
 /** A lesson (from JSON import or the database) as editor state. Ids are kept only when given. */
-export function fromLesson(
-  l: Lesson & {
-    vocab: (Lesson["vocab"][number] & { id?: string })[];
-    grammar: (Lesson["grammar"][number] & { id?: string })[];
-    gquiz: (Lesson["gquiz"][number] & { id?: string })[];
-    trans: (Lesson["trans"][number] & { id?: string })[];
-  },
-): EditorLesson {
+type WithId<T> = T & { id?: string };
+/** A parsed lesson, or one read from the database (rows carry ids, `lvl` is a plain string). */
+export type LessonSource = Omit<Lesson, "vocab" | "grammar" | "gquiz" | "trans" | "no"> & {
+  no?: number | null;
+  vocab: WithId<Omit<Lesson["vocab"][number], "lvl"> & { lvl: string }>[];
+  grammar: WithId<Lesson["grammar"][number]>[];
+  gquiz: WithId<Lesson["gquiz"][number]>[];
+  trans: WithId<Lesson["trans"][number]>[];
+};
+
+export function fromLesson(l: LessonSource): EditorLesson {
   return {
     no: l.no == null ? "" : String(l.no),
     title: l.title,
@@ -121,7 +124,7 @@ export function fromLesson(
 /** Rows from a pasted vocabulary table, as editor rows. */
 export const vocabFromTable = (rows: TableRow[]): EVocab[] => rows.map((r) => ({ ...emptyVocab(), ...r }));
 
-const isBlank = (o: object) =>
+const isBlank = (o: object): boolean =>
   Object.entries(o).every(([k, v]) =>
     k === "key" || k === "id" || k === "a"
       ? true
@@ -264,3 +267,5 @@ export const editorLessonSchema = z.object({
     )
     .max(200),
 });
+
+export const LEVELS_LIST = LEVELS;
