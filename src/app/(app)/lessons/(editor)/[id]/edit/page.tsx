@@ -5,7 +5,7 @@ import { getDraft } from "@/db/queries/drafts";
 import { getLesson } from "@/db/queries/lessons";
 import { fromLesson } from "@/lib/editor-model";
 import { requireUser } from "@/lib/session";
-import styles from "../../../app.module.css";
+import styles from "../../../../app.module.css";
 
 export const metadata = { title: "Sửa bài học · Học tiếng Nhật theo bài" };
 

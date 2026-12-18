@@ -51,7 +51,18 @@ const ADMIN: Item = {
 
 /** Left navigation between studying, adding a lesson and accounts. Collapses to icons; remembered per browser. */
 export function AppNav({ isAdmin }: { isAdmin: boolean }) {
-  const path = usePathname();
+  return <AppNavView isAdmin={isAdmin} path={usePathname()} />;
+}
+
+/**
+ * Shown while the session streams in: same nav without the active item, so it does not
+ * read the URL outside a Suspense boundary.
+ */
+export function AppNavPlaceholder() {
+  return <AppNavView isAdmin={false} path="" />;
+}
+
+function AppNavView({ isAdmin, path }: { isAdmin: boolean; path: string }) {
   const collapsed = useSyncExternalStore(subscribe, () => localStorage.getItem(KEY) === "1", () => false);
   const toggle = () => {
     localStorage.setItem(KEY, collapsed ? "0" : "1");

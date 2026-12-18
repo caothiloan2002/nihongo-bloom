@@ -2,20 +2,19 @@ import { Suspense } from "react";
 import { Sidebar } from "@/components/lesson/Sidebar";
 import { listLessons } from "@/db/queries/lessons";
 import { requireUser } from "@/lib/session";
-import styles from "../app.module.css";
-import { StudyFrame } from "./study-frame";
+import styles from "../../app.module.css";
 
-export default function LessonsLayout({ children }: { children: React.ReactNode }) {
+/** Studying: lesson list on the left, the lesson on the right. */
+export default function StudyLayout({ children }: { children: React.ReactNode }) {
   return (
-    <StudyFrame
-      sidebar={
+    <div className={styles.study}>
+      <div className={styles.sideCol}>
         <Suspense fallback={<div className={styles.sideSkeleton} aria-hidden="true" />}>
           <LessonSidebar />
         </Suspense>
-      }
-    >
-      {children}
-    </StudyFrame>
+      </div>
+      <main className={styles.main}>{children}</main>
+    </div>
   );
 }
 

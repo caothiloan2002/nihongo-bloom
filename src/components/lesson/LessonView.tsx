@@ -9,7 +9,7 @@ import {
   saveTranslationAction,
   setStatusAction,
   setVocabStateAction,
-} from "@/app/(app)/lessons/[id]/actions";
+} from "@/app/(app)/lessons/(study)/[id]/actions";
 import type { FullLesson, LessonStatus } from "@/db/queries/lessons";
 import { warmUpVoices } from "@/lib/speech";
 import { FlashcardTab } from "./FlashcardTab";
@@ -118,7 +118,7 @@ function LessonInner({ lesson, preview }: { lesson: FullLesson; preview: boolean
     <>
       <section className={styles.lh} data-k={lesson.titleJa.slice(0, 1)}>
         <div className={styles.row}>
-          <span className="chip">Bài {lesson.no}</span>
+          <span className="chip">{preview && !lesson.no ? "Bài mới" : `Bài ${lesson.no}`}</span>
           <span className="chip pk">{lesson.level}</span>
           {lesson.topic && <span className="chip gy">{lesson.topic}</span>}
         </div>

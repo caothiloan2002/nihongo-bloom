@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
-import { AppNav } from "./app-nav";
+import { AppNav, AppNavPlaceholder } from "./app-nav";
 import { UserMenu } from "./user-menu";
 import styles from "./app.module.css";
 
@@ -23,7 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </header>
       <div className={styles.shell}>
         {/* Until the session is known, show the nav without the admin entry. */}
-        <Suspense fallback={<AppNav isAdmin={false} />}>
+        <Suspense fallback={<AppNavPlaceholder />}>
           <Nav />
         </Suspense>
         <div className={styles.content}>{children}</div>

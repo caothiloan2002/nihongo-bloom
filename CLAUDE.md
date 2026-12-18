@@ -55,11 +55,14 @@ Vercel Functions **không có ổ đĩa lưu bền**: file ghi vào disk sẽ m�
 src/
   app/
     login/                          # Trang đăng nhập "Chiếc khăn gió ấm" (ngoài group (app), không có header)
-    (app)/layout.tsx                # Header + sidebar; gọi requireUser()
-    (app)/page.tsx                  # Tạm thời: danh sách bài. Bước 4: chuyển hướng đến bài đang học gần nhất
-    (app)/lessons/[id]/page.tsx     # Màn chính: header bài + 6 tab (?tab=vocab|flash|kquiz|grammar|gquiz|trans)
-    (app)/lessons/new/page.tsx      # Màn thêm bài (mục 7)
-    (app)/lessons/[id]/edit/page.tsx
+    (app)/layout.tsx                # Header + thanh điều hướng trái thu gọn được (app-nav.tsx: Bài học, Thêm bài học, Tài khoản, Quản lý tài khoản)
+    (app)/page.tsx                  # Chuyển hướng đến bài đang học gần nhất (mặc định là màn học)
+    (app)/lessons/(study)/layout.tsx       # Danh sách bài bên trái + bài học
+    (app)/lessons/(study)/[id]/page.tsx    # Màn chính: header bài + 6 tab (?tab=vocab|flash|kquiz|grammar|gquiz|trans)
+    (app)/lessons/(editor)/layout.tsx      # Trình soạn bài: full chiều rộng, không có danh sách bài
+    (app)/lessons/(editor)/new/page.tsx    # Màn thêm bài (mục 7.2)
+    (app)/lessons/(editor)/[id]/edit/page.tsx
+    (app)/lessons/actions.ts               # Lưu bài, lưu/bỏ nháp
     (app)/admin/                    # Quản lý tài khoản (chỉ admin; người khác nhận 404)
     (app)/account/                  # Đổi mật khẩu của chính mình
     (app)/settings/page.tsx         # Sao lưu/khôi phục
@@ -153,7 +156,7 @@ Giữ nguyên bố cục, màu, font, chữ tiếng Việt và hành vi của b�
 - Sidebar trái 300px: tìm kiếm, lọc theo trạng thái và cấp độ, danh sách bài có chấm trạng thái. Dưới 900px chuyển thành ngăn kéo mở bằng nút "Danh sách bài".
 - Header bài: chip (Bài n, cấp độ, chủ đề), tiêu đề Việt + Nhật, 4 ô thống kê, chọn trạng thái, nút Sửa / Copy JSON / Xoá (xác nhận 2 lần như bản cũ).
 - 6 tab, đồng bộ với `?tab=` bằng `window.history.replaceState` (không gọi lại server), nhớ tab cuối trong localStorage `nn-tab`. Hành vi của từng tab lấy theo các hàm `vocab`, `flash`, `kquiz`, `grammar`, `gquiz`, `trans` trong file HTML. Code ở `src/components/lesson/`.
-- Tiến độ (thuộc/ôn lại, điểm cao, câu đã dịch, trạng thái) nằm trong state của `LessonView` và được lưu nền bằng Server Action (`src/app/(app)/lessons/[id]/actions.ts`); lỗi lưu thì hiện toast. Mọi query tiến độ (`src/db/queries/progress.ts`) kiểm tra bài thuộc user trước khi ghi.
+- Tiến độ (thuộc/ôn lại, điểm cao, câu đã dịch, trạng thái) nằm trong state của `LessonView` và được lưu nền bằng Server Action (`src/app/(app)/lessons/(study)/[id]/actions.ts`); lỗi lưu thì hiện toast. Mọi query tiến độ (`src/db/queries/progress.ts`) kiểm tra bài thuộc user trước khi ghi.
 - Quiz được trộn **sau khi mount** (trong effect), vì trộn lúc render sẽ khác nhau giữa server và client.
 - Phát âm: Web Speech API qua `src/lib/speech.ts` (`speak()`), một hàm duy nhất để sau này thay bằng TTS trên cloud nếu cần. Không dùng TikTok TTS (API không chính thức, cần cookie tài khoản TikTok).
 - Hỗ trợ dark mode (`light-dark()`), `prefers-reduced-motion`, `:focus-visible`, vùng bấm tối thiểu 44px như bản gốc.
@@ -236,6 +239,6 @@ npm run db:studio               # xem dữ liệu
 2. ✅ DB: schema Drizzle, client libSQL, migration, bài mẫu trích từ `L1` trong file HTML.
 3. ✅ Auth: Better Auth (username + mật khẩu, admin tạo tài khoản) + `proxy.ts` + `requireUser()` + trang login.
 4. ✅ Màn chính: sidebar, header bài, 6 tab, tiến độ lưu DB. ✅ Trang `/admin` quản lý tài khoản.
-5. Màn thêm/sửa bài: 3 cách nhập, stepper, nháp, xem trước.
+5. ✅ Màn thêm/sửa bài: 3 cách nhập (JSON từ AI + prompt mẫu ở `src/lib/ai-prompt.ts`, bảng TSV/CSV, soạn tay), stepper, nháp tự lưu, xem trước. Sửa bài giữ ID dòng cũ nên không mất tiến độ (`updateLesson`).
 6. Settings: sao lưu/khôi phục JSON, nhập tiến độ từ localStorage.
 7. Security headers, `/security-review`, deploy Vercel + Turso, kiểm tra trên điện thoại.

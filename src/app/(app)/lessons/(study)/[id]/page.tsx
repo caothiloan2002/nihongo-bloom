@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { LessonView } from "@/components/lesson/LessonView";
 import { getLesson } from "@/db/queries/lessons";
 import { requireUser } from "@/lib/session";
-import styles from "../../app.module.css";
+import styles from "../../../app.module.css";
 
 export default function LessonPage({ params }: PageProps<"/lessons/[id]">) {
   return (
