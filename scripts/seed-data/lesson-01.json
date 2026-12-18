@@ -1,0 +1,915 @@
+{
+  "no": 1,
+  "title": "Hình ảnh của màu sắc",
+  "titleJa": "色のイメージ",
+  "topic": "So sánh (比較 1) · Màu sắc và cảm giác",
+  "level": "N3",
+  "source": "ニューアプローチ中級日本語 基礎編 · 第1課",
+  "vocab": [
+    {
+      "w": "性格",
+      "r": "せいかく",
+      "pos": "Danh từ",
+      "m": "tính cách",
+      "hv": "TÍNH CÁCH",
+      "lvl": "N3",
+      "ex": "好きな色でその人の[[性格{せいかく}]]が分かると言う人もいます。",
+      "exv": "Có người nói rằng có thể biết tính cách của một người qua màu sắc họ thích.",
+      "dr": [
+        "せいがく",
+        "しょうかく",
+        "せいかつ"
+      ],
+      "dk": [
+        "正確",
+        "生活",
+        "性質"
+      ]
+    },
+    {
+      "w": "違う",
+      "r": "ちがう",
+      "pos": "Động từ nhóm I",
+      "m": "khác, khác nhau",
+      "hv": "VI",
+      "lvl": "N4",
+      "ex": "好きな色は人によって[[違{ちが}います]]。",
+      "exv": "Màu sắc yêu thích khác nhau tùy từng người."
+    },
+    {
+      "w": "明るい",
+      "r": "あかるい",
+      "pos": "Tính từ い",
+      "m": "sáng, tươi sáng",
+      "hv": "MINH",
+      "lvl": "N4",
+      "ex": "[[明{あか}るい]]色より暗い色のほうが好きな人は性格も暗いでしょうか。",
+      "exv": "Người thích màu tối hơn màu sáng thì tính cách cũng u ám chăng?"
+    },
+    {
+      "w": "暗い",
+      "r": "くらい",
+      "pos": "Tính từ い",
+      "m": "tối, u ám",
+      "hv": "ÁM",
+      "lvl": "N4",
+      "ex": "明るい色に比べて、[[暗{くら}い]]色はなんとなく重く感じるようです。",
+      "exv": "So với màu sáng, màu tối dường như không hiểu sao cho cảm giác nặng hơn."
+    },
+    {
+      "w": "関係",
+      "r": "かんけい",
+      "pos": "Danh từ",
+      "m": "quan hệ, sự liên quan",
+      "hv": "QUAN HỆ",
+      "lvl": "N3",
+      "ex": "色と性格が[[関係{かんけい}]]があるかどうかは分かりません。",
+      "exv": "Không rõ màu sắc và tính cách có liên quan đến nhau hay không.",
+      "dr": [
+        "かんけ",
+        "かんげい",
+        "せきけい"
+      ],
+      "dk": [
+        "関心",
+        "関連",
+        "感係"
+      ]
+    },
+    {
+      "w": "イメージ(する)",
+      "r": "",
+      "pos": "Danh từ / Động từ nhóm III",
+      "m": "hình ảnh, ấn tượng; hình dung, gợi nghĩ đến",
+      "hv": "",
+      "lvl": "N3",
+      "ex": "青と赤と黄色の中でどれが一番「危険」を[[イメージ]]しますか。",
+      "exv": "Trong xanh, đỏ và vàng, màu nào khiến bạn nghĩ đến “nguy hiểm” nhất?"
+    },
+    {
+      "w": "危険",
+      "r": "きけん",
+      "pos": "Danh từ / Tính từ な",
+      "m": "nguy hiểm",
+      "hv": "NGUY HIỂM",
+      "lvl": "N3",
+      "ex": "赤から「[[危険{きけん}]]」を連想するのではないでしょうか。",
+      "exv": "Chẳng phải người ta liên tưởng đến “nguy hiểm” từ màu đỏ sao?",
+      "dr": [
+        "きげん",
+        "ぎけん",
+        "きっけん"
+      ],
+      "dk": [
+        "期限",
+        "危機",
+        "冒険"
+      ]
+    },
+    {
+      "w": "連想(する)",
+      "r": "れんそう",
+      "pos": "Danh từ / Động từ nhóm III",
+      "m": "liên tưởng",
+      "hv": "LIÊN TƯỞNG",
+      "lvl": "N2",
+      "ex": "だいたいどこの国でも赤から「危険」を[[連想{れんそう}する]]のではないでしょうか。",
+      "exv": "Có lẽ ở hầu hết mọi nước, người ta đều liên tưởng đến “nguy hiểm” từ màu đỏ.",
+      "dr": [
+        "れんしょう",
+        "れいそう",
+        "れんぞう"
+      ],
+      "dk": [
+        "連続",
+        "連絡",
+        "理想"
+      ]
+    },
+    {
+      "w": "中華料理",
+      "r": "ちゅうかりょうり",
+      "pos": "Danh từ",
+      "m": "món ăn Trung Hoa",
+      "hv": "TRUNG HOA LIỆU LÝ",
+      "lvl": "N3",
+      "ex": "日本の[[中華料理{ちゅうかりょうり}]]のお店ではカウンターやテーブルは赤です。",
+      "exv": "Ở các quán ăn Trung Hoa tại Nhật, quầy và bàn đều màu đỏ.",
+      "dr": [
+        "ちゅうがりょうり",
+        "じゅうかりょうり",
+        "ちゅうかりょり"
+      ],
+      "dk": [
+        "中国料理",
+        "中華理料",
+        "仲華料理"
+      ]
+    },
+    {
+      "w": "カウンター",
+      "r": "",
+      "pos": "Danh từ",
+      "m": "quầy (quầy bar, quầy thu ngân)",
+      "hv": "",
+      "lvl": "N3",
+      "ex": "日本の中華料理のお店では[[カウンター]]やテーブルは赤です。",
+      "exv": "Ở các quán ăn Trung Hoa tại Nhật, quầy và bàn đều màu đỏ."
+    },
+    {
+      "w": "食欲",
+      "r": "しょくよく",
+      "pos": "Danh từ",
+      "m": "sự thèm ăn",
+      "hv": "THỰC DỤC",
+      "lvl": "N2",
+      "ex": "もしそれが青だったら、きっと[[食欲{しょくよく}]]がなくなるでしょう。",
+      "exv": "Nếu chúng màu xanh dương, chắc hẳn sẽ mất hết cảm giác thèm ăn.",
+      "dr": [
+        "しょくよう",
+        "しょくいく",
+        "たべよく"
+      ],
+      "dk": [
+        "食卓",
+        "食料",
+        "意欲"
+      ]
+    },
+    {
+      "w": "別",
+      "r": "べつ",
+      "pos": "Danh từ / Tính từ な (別の)",
+      "m": "khác, riêng",
+      "hv": "BIỆT",
+      "lvl": "N3",
+      "ex": "でも、青には[[別{べつ}]]のイメージがあります。",
+      "exv": "Nhưng màu xanh lại có một hình ảnh khác.",
+      "dr": [
+        "べち",
+        "わけ",
+        "ぺつ"
+      ],
+      "dk": [
+        "列",
+        "利",
+        "刷"
+      ]
+    },
+    {
+      "w": "渇く",
+      "r": "かわく",
+      "pos": "Động từ nhóm I (tự động từ)",
+      "m": "khát (cổ họng)",
+      "hv": "KHÁT",
+      "lvl": "N3",
+      "ex": "夏の暑い日はのどが[[渇{かわ}きます]]。",
+      "exv": "Vào ngày hè nóng nực, cổ họng khát khô.",
+      "dr": [
+        "かつく",
+        "からく",
+        "かすく"
+      ],
+      "dk": [
+        "乾く",
+        "湧く",
+        "浮く"
+      ]
+    },
+    {
+      "w": "乾く",
+      "r": "かわく",
+      "pos": "Động từ nhóm I (tự động từ)",
+      "m": "khô",
+      "hv": "CAN",
+      "lvl": "N3",
+      "ex": "洗濯物が[[乾{かわ}く]]。",
+      "exv": "Quần áo phơi đã khô.",
+      "dr": [
+        "かんく",
+        "かたく",
+        "かるく"
+      ],
+      "dk": [
+        "渇く",
+        "働く",
+        "吹く"
+      ]
+    },
+    {
+      "w": "乾かす",
+      "r": "かわかす",
+      "pos": "Động từ nhóm I (tha động từ)",
+      "m": "làm khô, phơi khô",
+      "hv": "CAN",
+      "lvl": "N3",
+      "ex": "洗濯物を[[乾{かわ}かす]]。",
+      "exv": "Phơi khô quần áo.",
+      "dr": [
+        "かんかす",
+        "かわがす",
+        "ほしかす"
+      ],
+      "dk": [
+        "渇かす",
+        "動かす",
+        "沸かす"
+      ]
+    },
+    {
+      "w": "用意(する)",
+      "r": "ようい",
+      "pos": "Danh từ / Động từ nhóm III",
+      "m": "chuẩn bị",
+      "hv": "DỤNG Ý",
+      "lvl": "N3",
+      "ex": "日本で赤と青と黄色のジュースを[[用意{ようい}して]]、道を通る人に実験してみました。",
+      "exv": "Ở Nhật, người ta chuẩn bị nước ép màu đỏ, xanh, vàng rồi thử nghiệm với người đi đường.",
+      "dr": [
+        "よい",
+        "ようき",
+        "もうい"
+      ],
+      "dk": [
+        "用事",
+        "注意",
+        "容易"
+      ]
+    },
+    {
+      "w": "通る",
+      "r": "とおる",
+      "pos": "Động từ nhóm I (tự động từ)",
+      "m": "đi qua",
+      "hv": "THÔNG",
+      "lvl": "N4",
+      "ex": "道を[[通{とお}る]]人に実験してみました。",
+      "exv": "Đã thử nghiệm với những người đi ngang qua đường."
+    },
+    {
+      "w": "通す",
+      "r": "とおす",
+      "pos": "Động từ nhóm I (tha động từ)",
+      "m": "cho đi qua; mời (khách) vào",
+      "hv": "THÔNG",
+      "lvl": "N3",
+      "ex": "お客を居間に[[通{とお}す]]。",
+      "exv": "Mời khách vào phòng khách.",
+      "dr": [
+        "つうす",
+        "とうす",
+        "かよす"
+      ],
+      "dk": [
+        "通る",
+        "渡す",
+        "返す"
+      ]
+    },
+    {
+      "w": "居間",
+      "r": "いま",
+      "pos": "Danh từ",
+      "m": "phòng khách, phòng sinh hoạt chung",
+      "hv": "CƯ GIAN",
+      "lvl": "N3",
+      "ex": "お客を[[居間{いま}]]に通す。",
+      "exv": "Mời khách vào phòng khách.",
+      "dr": [
+        "きょま",
+        "いあいだ",
+        "おるま"
+      ],
+      "dk": [
+        "今",
+        "居場",
+        "茶間"
+      ]
+    },
+    {
+      "w": "実験(する)",
+      "r": "じっけん",
+      "pos": "Danh từ / Động từ nhóm III",
+      "m": "thí nghiệm, thử nghiệm",
+      "hv": "THỰC NGHIỆM",
+      "lvl": "N3",
+      "ex": "別の[[実験{じっけん}]]では同じ形で同じ大きさの箱を2つ持ってもらいました。",
+      "exv": "Trong một thí nghiệm khác, người ta nhờ cầm hai chiếc hộp cùng hình dạng, cùng kích cỡ.",
+      "dr": [
+        "じつけん",
+        "じっげん",
+        "しけん"
+      ],
+      "dk": [
+        "試験",
+        "経験",
+        "実現"
+      ]
+    },
+    {
+      "w": "人気",
+      "r": "にんき",
+      "pos": "Danh từ",
+      "m": "sự được ưa chuộng",
+      "hv": "NHÂN KHÍ",
+      "lvl": "N4",
+      "ex": "赤は一番[[人気{にんき}]]がありませんでした。",
+      "exv": "Màu đỏ là màu kém được ưa chuộng nhất."
+    },
+    {
+      "w": "涼しい",
+      "r": "すずしい",
+      "pos": "Tính từ い",
+      "m": "mát mẻ",
+      "hv": "LƯƠNG",
+      "lvl": "N3",
+      "ex": "きっと青を見ると[[涼{すず}しく]]感じるのではないでしょうか。",
+      "exv": "Hẳn là khi nhìn màu xanh, người ta cảm thấy mát mẻ.",
+      "dr": [
+        "すすしい",
+        "りょうしい",
+        "さびしい"
+      ],
+      "dk": [
+        "寂しい",
+        "厳しい",
+        "激しい"
+      ]
+    },
+    {
+      "w": "感じる",
+      "r": "かんじる",
+      "pos": "Động từ nhóm II",
+      "m": "cảm thấy",
+      "hv": "CẢM",
+      "lvl": "N3",
+      "ex": "明るい色に比べて、暗い色はなんとなく重く[[感{かん}じる]]ようです。",
+      "exv": "So với màu sáng, màu tối dường như không hiểu sao cho cảm giác nặng hơn.",
+      "dr": [
+        "かんしる",
+        "がんじる",
+        "かじる"
+      ],
+      "dk": [
+        "信じる",
+        "閉じる",
+        "案じる"
+      ]
+    },
+    {
+      "w": "形",
+      "r": "かたち",
+      "pos": "Danh từ",
+      "m": "hình dạng",
+      "hv": "HÌNH",
+      "lvl": "N3",
+      "ex": "同じ[[形{かたち}]]で同じ大きさの箱を2つ持ってもらいました。",
+      "exv": "Nhờ cầm hai chiếc hộp cùng hình dạng, cùng kích cỡ.",
+      "dr": [
+        "かだち",
+        "かたな",
+        "けいち"
+      ],
+      "dk": [
+        "型",
+        "影",
+        "彫"
+      ]
+    },
+    {
+      "w": "箱",
+      "r": "はこ",
+      "pos": "Danh từ",
+      "m": "cái hộp",
+      "hv": "TƯƠNG",
+      "lvl": "N3",
+      "ex": "どちらの[[箱{はこ}]]が重いか尋ねました。",
+      "exv": "Đã hỏi chiếc hộp nào nặng hơn.",
+      "dr": [
+        "ばこ",
+        "ほこ",
+        "はご"
+      ],
+      "dk": [
+        "籍",
+        "範",
+        "節"
+      ]
+    },
+    {
+      "w": "尋ねる",
+      "r": "たずねる",
+      "pos": "Động từ nhóm II",
+      "m": "hỏi",
+      "hv": "TẦM",
+      "lvl": "N3",
+      "ex": "どちらの箱が重いか[[尋{たず}ねました]]。",
+      "exv": "Đã hỏi xem chiếc hộp nào nặng hơn.",
+      "dr": [
+        "たすねる",
+        "じんねる",
+        "たかねる"
+      ],
+      "dk": [
+        "訪ねる",
+        "重ねる",
+        "尊ねる"
+      ]
+    },
+    {
+      "w": "重い",
+      "r": "おもい",
+      "pos": "Tính từ い",
+      "m": "nặng",
+      "hv": "TRỌNG",
+      "lvl": "N4",
+      "ex": "ほとんどの人が黒い箱のほうが[[重{おも}い]]と答えました。",
+      "exv": "Hầu hết mọi người trả lời rằng chiếc hộp đen nặng hơn."
+    },
+    {
+      "w": "重さ",
+      "r": "おもさ",
+      "pos": "Danh từ",
+      "m": "trọng lượng, độ nặng",
+      "hv": "TRỌNG",
+      "lvl": "N3",
+      "ex": "本当は2つの箱は同じ[[重{おも}さ]]でした。",
+      "exv": "Thật ra hai chiếc hộp nặng như nhau.",
+      "dr": [
+        "じゅうさ",
+        "おもみ",
+        "かるさ"
+      ],
+      "dk": [
+        "軽さ",
+        "強さ",
+        "長さ"
+      ]
+    },
+    {
+      "w": "本当は",
+      "r": "ほんとうは",
+      "pos": "Phó từ",
+      "m": "thật ra là",
+      "hv": "BẢN ĐƯƠNG",
+      "lvl": "N3",
+      "ex": "でも、[[本当{ほんとう}は]]2つの箱は同じ重さでした。",
+      "exv": "Nhưng thật ra hai chiếc hộp nặng như nhau.",
+      "dr": [
+        "ほんどうは",
+        "ほんとは",
+        "もとうは"
+      ],
+      "dk": [
+        "本来は",
+        "本日は",
+        "本当に"
+      ]
+    },
+    {
+      "w": "比べる",
+      "r": "くらべる",
+      "pos": "Động từ nhóm II",
+      "m": "so sánh",
+      "hv": "TỶ",
+      "lvl": "N3",
+      "ex": "明るい色に[[比{くら}べて]]、暗い色はなんとなく重く感じるようです。",
+      "exv": "So với màu sáng, màu tối dường như không hiểu sao cho cảm giác nặng hơn.",
+      "dr": [
+        "ならべる",
+        "しらべる",
+        "ひべる"
+      ],
+      "dk": [
+        "並べる",
+        "調べる",
+        "食べる"
+      ]
+    },
+    {
+      "w": "なんとなく",
+      "r": "",
+      "pos": "Phó từ",
+      "m": "không hiểu sao, mang máng",
+      "hv": "",
+      "lvl": "N3",
+      "ex": "暗い色は[[なんとなく]]重く感じるようです。",
+      "exv": "Màu tối không hiểu sao cho cảm giác nặng."
+    },
+    {
+      "w": "ほとんど",
+      "r": "",
+      "pos": "Phó từ / Danh từ",
+      "m": "hầu hết, hầu như",
+      "hv": "",
+      "lvl": "N3",
+      "ex": "[[ほとんど]]の人が黒い箱のほうが重いと答えました。",
+      "exv": "Hầu hết mọi người trả lời rằng chiếc hộp đen nặng hơn."
+    },
+    {
+      "w": "気温",
+      "r": "きおん",
+      "pos": "Danh từ",
+      "m": "nhiệt độ không khí",
+      "hv": "KHÍ ÔN",
+      "lvl": "N3",
+      "ex": "風が吹くと、[[気温{きおん}]]よりも寒く感じます。",
+      "exv": "Khi gió thổi, ta thấy lạnh hơn nhiệt độ thực tế.",
+      "dr": [
+        "きうん",
+        "けおん",
+        "きおう"
+      ],
+      "dk": [
+        "気分",
+        "温度",
+        "体温"
+      ]
+    },
+    {
+      "w": "影響(する)",
+      "r": "えいきょう",
+      "pos": "Danh từ / Động từ nhóm III",
+      "m": "ảnh hưởng",
+      "hv": "ẢNH HƯỞNG",
+      "lvl": "N3",
+      "ex": "その考え方はかなりの人に[[影響{えいきょう}]]を与えました。",
+      "exv": "Cách suy nghĩ đó đã ảnh hưởng đến khá nhiều người.",
+      "dr": [
+        "えいこう",
+        "けいきょう",
+        "えいきょ"
+      ],
+      "dk": [
+        "反響",
+        "映像",
+        "景気"
+      ]
+    },
+    {
+      "w": "与える",
+      "r": "あたえる",
+      "pos": "Động từ nhóm II",
+      "m": "trao cho; gây ra (ảnh hưởng)",
+      "hv": "DỮ",
+      "lvl": "N3",
+      "ex": "その考え方はかなりの人に影響を[[与{あた}えました]]。",
+      "exv": "Cách suy nghĩ đó đã gây ảnh hưởng đến khá nhiều người.",
+      "dr": [
+        "あだえる",
+        "あたる",
+        "かぞえる"
+      ],
+      "dk": [
+        "数える",
+        "答える",
+        "支える"
+      ]
+    },
+    {
+      "w": "質",
+      "r": "しつ",
+      "pos": "Danh từ",
+      "m": "chất lượng",
+      "hv": "CHẤT",
+      "lvl": "N2",
+      "ex": "このシャツは安いですけど、それと比べるとちょっと[[質{しつ}]]が悪いです。",
+      "exv": "Chiếc áo này rẻ nhưng so với cái kia thì chất lượng hơi kém.",
+      "dr": [
+        "しち",
+        "じつ",
+        "ち"
+      ],
+      "dk": [
+        "貿",
+        "賃",
+        "資"
+      ]
+    }
+  ],
+  "grammar": [
+    {
+      "p": "AはBほど〜ない",
+      "f": "N1 は N2 ほど + [Tính từ / Động từ thể phủ định]",
+      "m": "A không … bằng B.",
+      "n": "Lấy B làm mốc “cao”, nói A chưa đạt tới mức đó. Vế sau luôn ở thể phủ định. Có thể rút gọn thành 「〜ほどではない」.",
+      "ex": "黄色のジュースも人気がありましたが、[[青ほどではありませんでした]]。",
+      "exv": "Nước ép màu vàng cũng được ưa chuộng nhưng không bằng màu xanh.",
+      "cf": "「AはBより〜ない」 chỉ nói A kém hơn B. 「AはBほど〜ない」 ngầm hiểu B ở mức cao. Không nói ✗「AはBほど高いです」 với nghĩa so sánh hơn."
+    },
+    {
+      "p": "AとBとCの中でどれ/だれ/どこ/いつが一番〜",
+      "f": "N1 と N2 と N3 の中で + từ để hỏi + が一番 + Tính từ / Động từ",
+      "m": "Trong A, B, C thì cái nào (ai/đâu/khi nào) … nhất?",
+      "n": "Dùng khi so sánh từ 3 đối tượng trở lên. Trả lời bằng 「〜が一番〜」.",
+      "ex": "[[青と赤と黄色の中でどれが一番]]「危険」をイメージしますか。",
+      "exv": "Trong xanh, đỏ và vàng, màu nào khiến bạn nghĩ đến “nguy hiểm” nhất?",
+      "cf": "Hai đối tượng thì dùng 「AとBとどちらが〜」 và trả lời 「Bのほうが〜」. Chọn từ để hỏi theo loại: vật → どれ, người → だれ, nơi → どこ, thời gian → いつ."
+    },
+    {
+      "p": "(Aより) Bのほうが〜",
+      "f": "(N1 より) N2 + のほうが + Tính từ / Động từ",
+      "m": "B … hơn (A).",
+      "n": "Nhấn mạnh vế được chọn (B). 「より」 đánh dấu vật làm chuẩn so sánh.",
+      "ex": "ほとんどの人が[[黒い箱のほうが]]重いと答えました。",
+      "exv": "Hầu hết mọi người trả lời rằng chiếc hộp đen nặng hơn.",
+      "cf": "「AはBより〜」 lấy A làm chủ đề; 「BのほうがAより〜」 đặt trọng tâm vào B."
+    },
+    {
+      "p": "AはBに/と比べて (Xが)〜 · 比べると",
+      "f": "N + に/と + 比べて(比べると)、〜",
+      "m": "So với B thì A …",
+      "n": "Trang trọng hơn 「より」, thường đặt đầu câu: nêu mốc so sánh trước rồi mới nhận xét.",
+      "ex": "[[明るい色に比べて]]、暗い色はなんとなく重く感じるようです。",
+      "exv": "So với màu sáng, màu tối dường như không hiểu sao cho cảm giác nặng hơn.",
+      "cf": "「に比べて」 ≈ 「と比べて」. 「比べると」 nhấn vào kết quả rút ra sau khi so sánh: 「去年に比べると、成績はずいぶん上がりました」."
+    },
+    {
+      "p": "Tính từ い → 〜く + 感じる",
+      "f": "Aい (bỏ い) + く + 感じる ／ Aな + に + 感じる",
+      "m": "Cảm thấy (có vẻ) …",
+      "n": "Diễn tả cảm nhận chủ quan, có thể khác với thực tế khách quan.",
+      "ex": "きっと青を見ると[[涼しく感じる]]のではないでしょうか。",
+      "exv": "Hẳn là khi nhìn màu xanh, người ta cảm thấy mát mẻ.",
+      "cf": "「寒いと感じる」 (trích nội dung cảm nhận) cũng đúng, nhưng 「寒く感じる」 tự nhiên hơn khi tả cảm giác."
+    },
+    {
+      "p": "なんとなく",
+      "f": "なんとなく + Động từ / Tính từ",
+      "m": "Không hiểu sao, mang máng (không có lý do rõ ràng).",
+      "n": "Dùng khi không giải thích được lý do hay nguyên nhân cụ thể.",
+      "ex": "明るい色に比べて、暗い色は[[なんとなく]]重く感じるようです。",
+      "exv": "So với màu sáng, màu tối dường như không hiểu sao cho cảm giác nặng hơn.",
+      "cf": "「なぜか」 gần nghĩa nhưng nhấn vào sự khó hiểu; 「なんとなく」 nhẹ, mơ hồ, hay dùng để nói cảm giác."
+    },
+    {
+      "p": "(Xは) 〜によって違う / いろいろだ",
+      "f": "N + によって + 違う / いろいろだ / 〜たり〜たりする",
+      "m": "Khác nhau tùy theo …",
+      "n": "Nêu tiêu chí khiến sự việc thay đổi.",
+      "ex": "好きな色は[[人によって違います]]。",
+      "exv": "Màu sắc yêu thích khác nhau tùy từng người.",
+      "cf": "Đừng nhầm với 「にとって」 (đối với ai đó) và 「について」 (về vấn đề …)."
+    },
+    {
+      "p": "〜のではないでしょうか",
+      "f": "V / Aい (thể thường) + のではないでしょうか ／ N・Aな + な + のではないでしょうか",
+      "m": "Chẳng phải là … sao? / Có lẽ là …",
+      "n": "Đưa ra ý kiến, phỏng đoán một cách mềm mỏng, tránh khẳng định.",
+      "ex": "だいたいどこの国でも赤から「危険」を[[連想するのではないでしょうか]]。",
+      "exv": "Có lẽ ở hầu hết mọi nước, người ta đều liên tưởng đến “nguy hiểm” từ màu đỏ.",
+      "cf": "「〜でしょう」 phỏng đoán chắc chắn hơn; 「〜のではないでしょうか」 nhún nhường hơn, rất hay dùng khi phát biểu ý kiến."
+    },
+    {
+      "p": "Phó từ + の + Danh từ",
+      "f": "ほとんど / だいたい / かなり / いつも … + の + N",
+      "m": "Dùng phó từ để bổ nghĩa cho danh từ.",
+      "n": "Một số phó từ chỉ lượng hoặc tần suất có thể đi với 「の」 để đứng trước danh từ.",
+      "ex": "[[ほとんどの人]]が黒い箱のほうが重いと答えました。",
+      "exv": "Hầu hết mọi người trả lời rằng chiếc hộp đen nặng hơn.",
+      "cf": "Không nói ✗「ほとんど人」. Phải có 「の」: 「ほとんどの人」「かなりの人」「いつものこと」."
+    }
+  ],
+  "gquiz": [
+    {
+      "ctx": "Nói chuyện thời tiết với đồng nghiệp",
+      "q": "今年の冬は去年（　）寒くないですね。",
+      "o": [
+        "ほど",
+        "より",
+        "のほう",
+        "に比べ"
+      ],
+      "a": 0,
+      "ex": "Vế sau là phủ định 「寒くない」 nên dùng 「ほど」: “Mùa đông năm nay không lạnh bằng năm ngoái.” 「より」 + phủ định nghe kém tự nhiên, còn 「のほう」 và 「に比べ」 thiếu thành phần."
+    },
+    {
+      "ctx": "Hỏi đường đến sân bay",
+      "q": "電車とバスとタクシーの中で、（　）が一番速いですか。",
+      "o": [
+        "どちら",
+        "どれ",
+        "だれ",
+        "どこ"
+      ],
+      "a": 1,
+      "ex": "So sánh 3 phương tiện (là vật) → 「どれ」. 「どちら」 dùng cho 2 lựa chọn, 「だれ」 cho người, 「どこ」 cho nơi chốn."
+    },
+    {
+      "ctx": "Chọn món ở nhà hàng",
+      "q": "A「肉と魚と、（　）が好きですか。」 B「魚のほうが好きです。」",
+      "o": [
+        "どちら",
+        "どれ",
+        "なに",
+        "いつ"
+      ],
+      "a": 0,
+      "ex": "Chỉ có 2 lựa chọn (thịt và cá) → 「どちら」. Câu trả lời dùng 「〜のほうが」 cũng là dấu hiệu so sánh 2 đối tượng."
+    },
+    {
+      "ctx": "Đi chợ cuối tuần",
+      "q": "駅前のスーパーは、このコンビニに（　）、ずいぶん安いです。",
+      "o": [
+        "比べて",
+        "ほど",
+        "ほうが",
+        "一番"
+      ],
+      "a": 0,
+      "ex": "「Nに比べて」 = “so với N”. 「ほど」 cần vế phủ định, 「ほうが」 không đi sau 「に」, 「一番」 dùng cho so sánh nhất."
+    },
+    {
+      "ctx": "Trong văn phòng bật điều hòa",
+      "q": "エアコンの風が当たると、実際の温度より（　）感じます。",
+      "o": [
+        "寒い",
+        "寒く",
+        "寒さ",
+        "寒くて"
+      ],
+      "a": 1,
+      "ex": "Tính từ い + 感じる → đổi い thành く: 「寒く感じる」 (cảm thấy lạnh). 「寒さ」 là danh từ, 「寒くて」 là thể nối câu."
+    },
+    {
+      "ctx": "Kể về một người mới quen",
+      "q": "理由はよく分からないけど、（　）あの人とは話しにくいんです。",
+      "o": [
+        "なんとなく",
+        "きっと",
+        "本当は",
+        "もちろん"
+      ],
+      "a": 0,
+      "ex": "“Lý do thì không rõ, nhưng không hiểu sao…” → 「なんとなく」. 「きっと」 = chắc chắn, 「本当は」 = thật ra, 「もちろん」 = tất nhiên."
+    },
+    {
+      "ctx": "Nhân viên cửa hàng quần áo giải thích",
+      "q": "お客様のお好みは人（　）違いますので、いろいろなサイズを用意しています。",
+      "o": [
+        "によって",
+        "にとって",
+        "について",
+        "に比べて"
+      ],
+      "a": 0,
+      "ex": "「人によって違う」 = khác nhau tùy người. 「にとって」 = đối với, 「について」 = về, 「に比べて」 = so với."
+    },
+    {
+      "ctx": "Phát biểu ý kiến nhẹ nhàng trong cuộc họp",
+      "q": "この計画は、少し費用がかかりすぎる（　）。",
+      "o": [
+        "のではないでしょうか",
+        "ほどではないでしょうか",
+        "のほうでしょうか",
+        "によってでしょうか"
+      ],
+      "a": 0,
+      "ex": "Muốn góp ý mềm mỏng → 「〜のではないでしょうか」: “Chẳng phải kế hoạch này hơi tốn kém quá sao?”"
+    },
+    {
+      "ctx": "Chọn câu đúng",
+      "q": "次の中で正しい文はどれですか。",
+      "o": [
+        "兄は私ほど背が高いです。",
+        "兄は私ほど背が高くありません。",
+        "兄は私ほうが背が高いです。",
+        "兄は私に比べて背が高いほどです。"
+      ],
+      "a": 1,
+      "ex": "「ほど」 phải đi với vế phủ định: “Anh trai không cao bằng tôi.” Câu 3 thiếu 「より」 và 「の」, câu 4 dùng 「ほど」 sai."
+    },
+    {
+      "ctx": "Kết quả bài kiểm tra",
+      "q": "（　）学生がこの問題を間違えました。",
+      "o": [
+        "ほとんど",
+        "ほとんどの",
+        "ほとんどに",
+        "ほとんどは"
+      ],
+      "a": 1,
+      "ex": "Phó từ đứng trước danh từ cần 「の」: 「ほとんどの学生」 = hầu hết sinh viên."
+    }
+  ],
+  "trans": [
+    {
+      "vi": "Sở thích ăn uống khác nhau tùy theo từng người.",
+      "ja": "食べ物の好みは人によって違います。",
+      "keys": [
+        {
+          "k": "によって",
+          "d": "〜によって違う: khác nhau tùy theo"
+        },
+        {
+          "k": "違います",
+          "d": "違う: khác"
+        }
+      ]
+    },
+    {
+      "vi": "So với tháng trước, tháng này bận hơn nhiều.",
+      "ja": "先月に比べて、今月はずっと忙しいです。",
+      "keys": [
+        {
+          "k": "に比べて",
+          "d": "Nに比べて: so với N"
+        },
+        {
+          "k": "忙しい",
+          "d": "忙しい: bận"
+        }
+      ]
+    },
+    {
+      "vi": "Bài kiểm tra hôm nay không khó bằng bài hôm qua.",
+      "ja": "今日のテストはきのうのテストほど難しくありませんでした。",
+      "keys": [
+        {
+          "k": "ほど",
+          "d": "AはBほど〜ない: A không … bằng B"
+        },
+        {
+          "k": "難しくありません",
+          "d": "Vế sau phải ở thể phủ định"
+        }
+      ]
+    },
+    {
+      "vi": "Trong ba màu đỏ, xanh và vàng, bạn thích màu nào nhất?",
+      "ja": "赤と青と黄色の中で、どれが一番好きですか。",
+      "keys": [
+        {
+          "k": "の中で",
+          "d": "AとBとCの中で: trong A, B, C"
+        },
+        {
+          "k": "どれが一番",
+          "d": "3 vật trở lên → どれ + 一番"
+        }
+      ]
+    },
+    {
+      "vi": "Không hiểu sao nhìn màu xanh tôi thấy mát. Chẳng phải màu sắc có ảnh hưởng đến cảm giác sao?",
+      "ja": "青を見ると、なんとなく涼しく感じます。色は気持ちに影響を与えるのではないでしょうか。",
+      "keys": [
+        {
+          "k": "なんとなく",
+          "d": "Không hiểu sao"
+        },
+        {
+          "k": "涼しく感じ",
+          "d": "Aい → く + 感じる"
+        },
+        {
+          "k": "影響を与える",
+          "d": "影響を与える: gây ảnh hưởng"
+        },
+        {
+          "k": "のではないでしょうか",
+          "d": "Nêu ý kiến mềm mỏng"
+        }
+      ]
+    }
+  ]
+}

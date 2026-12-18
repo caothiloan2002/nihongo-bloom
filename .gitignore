@@ -46,3 +46,8 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# local sqlite database
+/data/
+*.db
+*.db-journal

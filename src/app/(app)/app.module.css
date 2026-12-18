@@ -1,0 +1,50 @@
+/* ---------- Header ---------- */
+.top {
+  display: flex; align-items: center; gap: 12px; padding: 14px max(3vw, 16px);
+  background: var(--card); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 20;
+}
+.logo {
+  display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px;
+  margin-right: auto; color: inherit; text-decoration: none;
+}
+.logo i {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--b), var(--p)); color: #fff; font-style: normal;
+  font-family: var(--font-ja); font-size: 20px;
+}
+.logo small { display: block; font-size: 12px; color: var(--mute); font-weight: 600; }
+
+/* ---------- Account menu ---------- */
+.avatarSkeleton { width: 40px; height: 40px; border-radius: 50%; background: var(--b5); }
+.menu { position: relative; }
+.menu summary {
+  list-style: none; cursor: pointer; border-radius: 50%; width: 44px; height: 44px;
+  display: grid; place-items: center;
+}
+.menu summary::-webkit-details-marker { display: none; }
+.menu img, .initial { width: 40px; height: 40px; border-radius: 50%; }
+.initial { display: grid; place-items: center; background: var(--p5); color: var(--pd); font-weight: 800; }
+.menuPanel {
+  position: absolute; right: 0; top: calc(100% + 8px); width: 260px; padding: 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--sh);
+  display: grid; gap: 10px;
+}
+.menuPanel p { margin: 0; display: grid; line-height: 1.3; }
+.menuPanel small { color: var(--mute); overflow-wrap: anywhere; }
+
+/* ---------- Study layout: sidebar + lesson ---------- */
+.study {
+  display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px;
+  max-width: 1320px; margin: 0 auto; padding: 24px max(3vw, 16px) 64px;
+}
+.sideCol { display: grid; gap: 12px; align-content: start; }
+.sideSkeleton { height: 420px; border-radius: 24px; background: var(--card); box-shadow: var(--sh); }
+.main { min-width: 0; }
+.narrow { max-width: 720px; margin: 0 auto; padding: 24px max(3vw, 16px) 64px; }
+.empty { color: var(--mute); text-align: center; padding: 16px; }
+
+@media (max-width: 900px) {
+  .study { grid-template-columns: minmax(0, 1fr); }
+  .sideSkeleton { display: none; }
+}

@@ -1,0 +1,240 @@
+# CLAUDE.md — Nihongo Bloom
+
+Hướng dẫn cho Claude Code (và người phát triển) khi làm việc trong repo này. Đọc hết file trước khi sửa code.
+
+@AGENTS.md
+
+Next.js 16.5 khác nhiều so với dữ liệu huấn luyện: trước khi dùng một API của Next, đọc tài liệu đi kèm trong `node_modules/next/dist/docs/`.
+
+## 1. Mục tiêu
+
+Chuyển bản prototype một file [Học tiếng Nhật theo bài.html](Học%20tiếng%20Nhật%20theo%20bài.html) thành web app **Next.js** chạy trên **Vercel (gói Hobby/free)** cho **người dùng cá nhân**:
+
+- Người dùng đăng ký/đăng nhập chỉ bằng **Google**: lần đầu bấm "Tiếp tục với Google" là tự tạo tài khoản, các lần sau là đăng nhập. Không có form đăng ký.
+- **Chỉ admin** có thêm cách đăng nhập bằng **tên đăng nhập + mật khẩu** (mục "Đăng nhập quản trị" gập sẵn trên trang login). Mật khẩu đặt ở `/admin` hoặc bằng `npm run admin:password`.
+- **Admin quản lý ai được vào** ở trang `/admin`: thêm/gỡ email Google, đổi quyền Thành viên ↔ Admin. Admin gốc khai báo trong env `ADMIN_EMAILS`.
+- **Mỗi tài khoản có bài học và tiến độ riêng** (không dùng chung). Ai được vào cũng được thêm/sửa/xoá bài của chính mình.
+- **Màn chính** giữ nguyên trải nghiệm của file HTML: sidebar danh sách bài + 6 tab (Từ vựng, Flashcard, Quiz Kanji, Ngữ pháp, Quiz ngữ pháp, Luyện dịch).
+- **Màn thêm/sửa bài** dễ dùng hơn so với ô "dán JSON" hiện tại (xem mục 7).
+- Dữ liệu (bài học + tiến độ) lưu trong **SQLite** thay vì localStorage.
+- Deploy chỉ bằng cách **import repo GitHub vào Vercel** + điền biến môi trường. Không cần server riêng.
+
+File HTML gốc là **nguồn tham chiếu về giao diện, dữ liệu mẫu và hành vi**. Không xoá nó; khi port, đối chiếu từng tab với file này.
+
+## 2. Ràng buộc quan trọng: SQLite trên Vercel
+
+Vercel Functions **không có ổ đĩa lưu bền**: file ghi vào disk sẽ mất sau mỗi lần function khởi động lại. Vì vậy:
+
+| Môi trường | Database | Cấu hình |
+|---|---|---|
+| Local (`npm run dev`) | File SQLite trên disk: `./data/nihongo.db` | `DATABASE_URL=file:./data/nihongo.db` |
+| Vercel (production/preview) | **Turso** (libSQL, tương thích SQLite, có gói free) | `DATABASE_URL=libsql://<db>.turso.io` + `DATABASE_AUTH_TOKEN` |
+
+- Dùng **một** client duy nhất là `@libsql/client` + **Drizzle ORM** (dialect `turso`/`sqlite`). Cùng schema, cùng migration cho cả hai môi trường; chỉ khác biến môi trường.
+- **Không** dùng `better-sqlite3` hay ghi file vào `/tmp` trên Vercel.
+- Chỉ dùng tính năng SQL mà cả SQLite và libSQL đều hỗ trợ. JSON lưu dạng `TEXT`, parse bằng Zod khi đọc.
+- Có tính năng **Sao lưu**: tải toàn bộ bài học ra JSON (và nhập lại được), để không phụ thuộc vào nhà cung cấp DB. Turso hiện đang sáp nhập vào Supabase, nên giữ code DB tách bạch trong `src/db/` để có thể đổi sang Postgres nếu cần.
+- Gói free của Turso (khoảng 5 GB, hàng trăm triệu lượt đọc mỗi tháng) dư sức cho một người dùng. Đừng tối ưu sớm.
+
+## 3. Tech stack
+
+- **Next.js 16** (App Router, React Server Components, Server Actions), **TypeScript strict**.
+  - Next 16 đổi `middleware.ts` → **`proxy.ts`**. Dùng `proxy.ts`.
+  - Bật **`cacheComponents`**: mọi thứ đọc request (session, `headers()`, `searchParams`) hoặc truy vấn DB không cache phải nằm **bên trong `<Suspense>`**, nếu không build sẽ lỗi. Layout không được `await` session ở cấp cao nhất; tách thành component con trong Suspense (xem `src/app/(app)/layout.tsx`). Tài liệu: `node_modules/next/dist/docs/app/guides/authentication-with-cache-components.md`.
+- **Better Auth** (Google provider, adapter Drizzle). Auth.js đã nhập vào Better Auth; không dùng `next-auth` cho code mới.
+- **Drizzle ORM** + `drizzle-kit` cho schema và migration; **@libsql/client**.
+- **Zod** để kiểm tra mọi input (form, JSON nhập, file nhập).
+- CSS: giữ design token của file HTML (biến CSS `--b`, `--p`, `--bg`…, `light-dark()`), viết bằng **CSS Modules** + một `globals.css` chứa token. Không thêm Tailwind/UI kit trừ khi có lý do rõ ràng.
+- Font: `next/font/google` cho Nunito, M PLUS Rounded 1c, Noto Sans JP (không nhúng link Google Fonts thủ công).
+- Phát âm: Web Speech API ở client (giống bản HTML), không cần backend.
+- Package manager: **npm**. Node 20+. Script chạy ngoài Next (`scripts/*.ts`) dùng `tsx --conditions=react-server` để import được các module có `server-only`.
+
+## 4. Cấu trúc thư mục (mục tiêu)
+
+```
+src/
+  app/
+    login/                          # Trang đăng nhập "Chiếc khăn gió ấm" (ngoài group (app), không có header)
+    (app)/layout.tsx                # Header + sidebar; gọi requireUser()
+    (app)/page.tsx                  # Tạm thời: danh sách bài. Bước 4: chuyển hướng đến bài đang học gần nhất
+    (app)/lessons/[id]/page.tsx     # Màn chính: header bài + 6 tab (?tab=vocab|flash|kquiz|grammar|gquiz|trans)
+    (app)/lessons/new/page.tsx      # Màn thêm bài (mục 7)
+    (app)/lessons/[id]/edit/page.tsx
+    (app)/admin/                    # Quản lý tài khoản (chỉ admin; người khác nhận 404)
+    (app)/settings/page.tsx         # Sao lưu/khôi phục
+    api/auth/[...all]/route.ts      # Handler của Better Auth
+  components/
+    lesson/                         # LessonHeader, Tabs, VocabTable, Flashcard, KanjiQuiz, GrammarList, GrammarQuiz, Translate
+    editor/                         # Các bước của màn thêm bài
+    ui/                             # Button, Chip, Modal, Toast, Input
+    Furigana.tsx                    # Render "漢字{かんじ}" và "[[...]]" thành <ruby>/<mark> bằng React (không dùng HTML string)
+  db/
+    client.ts                       # import "server-only"; tạo libsql client từ env
+    schema.ts                       # Bảng app + bảng của Better Auth
+    queries/                        # Hàm đọc/ghi theo từng domain, luôn nhận userId
+  lib/
+    auth.ts                         # Cấu hình Better Auth (server)
+    auth-client.ts                  # Client của Better Auth
+    session.ts                      # requireUser(): lấy session, redirect /login nếu thiếu
+    lesson-schema.ts                # Zod schema cho bài học (nguồn chuẩn duy nhất của định dạng JSON)
+    import/                         # Parser: JSON, TSV/CSV
+  proxy.ts                          # Chặn sớm route chưa đăng nhập (chỉ là lớp 1, xem mục 6)
+drizzle/                            # File migration sinh ra; commit vào git
+scripts/seed.ts                     # Thêm lại bài mẫu cho một email đã đăng nhập
+scripts/seed-data/lesson-01.json    # Bài mẫu "Hình ảnh của màu sắc" trích từ file HTML gốc
+data/                               # SQLite local; đã nằm trong .gitignore
+```
+
+## 5. Mô hình dữ liệu
+
+Định dạng bài học **giữ tương thích với JSON của file HTML** (`title, titleJa, no, level, topic, source, vocab[], grammar[], gquiz[], trans[]`), để JSON cũ và prompt cũ vẫn nhập được. `src/lib/lesson-schema.ts` là định nghĩa chuẩn; DB, form và parser đều dựa vào nó.
+
+Bảng (đơn vị là bài học; các bảng con lưu theo thứ tự `pos`):
+
+- `lessons`: `id`, `user_id`, `no`, `title`, `title_ja`, `level` (N5–N1), `topic`, `source`, `created_at`, `updated_at`
+- `vocab`: `id`, `lesson_id`, `pos`, `w`, `r`, `part_of_speech`, `m`, `hv`, `lvl`, `ex`, `exv`, `distractors_reading` (JSON), `distractors_kanji` (JSON)
+- `grammar`: `id`, `lesson_id`, `pos`, `p`, `f`, `m`, `n`, `ex`, `exv`, `cf`
+- `grammar_quiz`: `id`, `lesson_id`, `pos`, `ctx`, `q`, `options` (JSON, 4 phần tử), `answer` (index), `explain`
+- `translations`: `id`, `lesson_id`, `pos`, `vi`, `ja`, `keys` (JSON `[{k,d}]`)
+- `lesson_progress`: `user_id`, `lesson_id`, `status` (`new|doing|done`), `kanji_best`, `grammar_best`, `last_tab`, `updated_at`
+- `vocab_progress`: `user_id`, `vocab_id`, `state` (`known|review`), `updated_at`
+- `translation_progress`: `user_id`, `translation_id`, `answer`, `checked_at`
+- `lesson_drafts`: `user_id`, `id`, `data` (JSON), `updated_at`; bản nháp tự lưu của màn thêm bài
+- Các bảng `user`, `session`, `account`, `verification` do Better Auth sinh (`npx @better-auth/cli generate`).
+
+Quy tắc:
+- Mọi bảng dữ liệu người dùng có `user_id`; **mọi query đều lọc theo `user_id` của session**, kể cả khi app chỉ có một người dùng.
+- Xoá bài thì cascade xuống bảng con và bảng tiến độ.
+- Đổi schema thì chạy `npm run db:generate`, commit file trong `drizzle/`, **không sửa migration đã commit**.
+- Tiến độ trước đây nằm trong localStorage (`nn-prog`, `nn-local`). Trang Settings có nút "Nhập từ trình duyệt" đọc các key này một lần và ghi vào DB.
+
+## 6. Bảo mật (bắt buộc)
+
+App cá nhân nhưng có URL public, nên coi như mọi request đều có thể đến từ người lạ.
+
+**Xác thực và phân quyền**
+- Google OAuth cho mọi người; lần đăng nhập đầu tiên tự tạo tài khoản. Chỉ nhận email có `email_verified = true`.
+- Mật khẩu chỉ cho admin (plugin `username` của Better Auth, route `/sign-in/username`):
+  - `emailAndPassword.disableSignUp = true`; `disabledPaths` tắt sign-up, sign-in bằng email, đổi/quên mật khẩu, `update-user` (để không ai tự đặt username) và các endpoint không dùng. Giữ nguyên danh sách này khi sửa `src/lib/auth.ts`.
+  - Hook `session.create.before` từ chối `/sign-in/username` nếu role không phải admin, kể cả khi DB lỡ có mật khẩu cho thành viên.
+  - Mật khẩu 12–128 ký tự, hash scrypt (`hashPassword` của Better Auth) qua `src/db/queries/admin-password.ts`. Đổi mật khẩu thì đăng xuất các phiên khác. Hạ quyền hoặc gỡ quyền thì xoá mật khẩu, username và mọi phiên.
+  - Rate limit lưu trong DB (bảng `rate_limit`, vì bộ nhớ serverless không dùng chung): `/sign-in/username` tối đa 5 lần mỗi 15 phút cho mỗi IP.
+- Ai được vào: email trong env `ADMIN_EMAILS` (luôn là admin, không sửa được từ UI) **hoặc** email có trong bảng `access_list` (admin thêm ở `/admin`, role `member|admin`). Logic nằm ở `src/db/queries/access.ts` (`roleForEmail`) và `src/lib/allowlist.ts` (`resolveRole`, có test). `ADMIN_EMAILS` trống thì không ai đăng nhập được (đóng mặc định).
+- Quyền được kiểm tra ở 3 chỗ: hook `user.create.before` (chặn tạo tài khoản), hook `session.create.before` (chặn mỗi lần đăng nhập), và `getCurrentUser()` ở **mỗi request**. Vì vậy gỡ quyền ở `/admin` có hiệu lực ngay; `removeAccess` cũng xoá session của người đó. Dữ liệu của họ được giữ lại.
+- `requireAdmin()` trả **404** (không phải 403) cho người không phải admin, để không lộ trang tồn tại. Server Actions ở `/admin` tự gọi `requireAdmin()`; admin không thể tự gỡ hoặc hạ quyền chính mình, và không sửa được admin trong env.
+- `proxy.ts` chỉ là lớp chặn đầu tiên (kiểm tra cookie, redirect `/login`). **Mỗi** Server Component, Server Action và Route Handler đọc/ghi dữ liệu phải tự gọi `requireUser()`. Không bao giờ chỉ dựa vào proxy.
+- Không nhận `userId` từ client; luôn lấy từ session ở server.
+- Đăng xuất phải xoá session trong DB.
+
+**Input và output**
+- Mọi Server Action parse input bằng Zod trước khi dùng. Giới hạn kích thước: JSON/TSV nhập tối đa ~1 MB, chuỗi có `max()` hợp lý.
+- Chỉ truy vấn qua Drizzle (tham số hoá); không ghép chuỗi SQL.
+- **Không dùng `dangerouslySetInnerHTML`.** Furigana `漢字{かんじ}` và tô đậm `[[...]]` được parse thành React element trong `Furigana.tsx`. Bản HTML dùng `innerHTML` + `esc()`; khi port, bỏ cách đó.
+- Chỉ ID dạng chuỗi ngẫu nhiên (`crypto.randomUUID()`), không lấy ID từ JSON người dùng nhập.
+
+**Secrets và header**
+- Secrets chỉ nằm trong env của Vercel/`.env.local`; không bao giờ dùng tiền tố `NEXT_PUBLIC_` cho chúng. `src/db/*` và `src/lib/auth.ts` import `"server-only"`.
+- `next.config.ts` đặt header: `Content-Security-Policy` (không `unsafe-eval`; font và ảnh avatar từ `*.googleusercontent.com`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (hoặc `frame-ancestors 'none'`), `Permissions-Policy` tắt camera/mic/geolocation.
+- Cookie session: `httpOnly`, `secure`, `sameSite=lax` (mặc định của Better Auth; không tắt).
+- Server Actions đã có kiểm tra Origin của Next. Không tắt nó và không mở `serverActions.allowedOrigins` rộng.
+- Không log email, token hay nội dung session.
+
+**Quy trình**
+- Trước khi merge mỗi thay đổi về auth, DB, Server Action hoặc import, chạy skill **`/security-review`** và xử lý các phát hiện.
+- `npm audit --omit=dev` không có lỗ hổng mức high/critical trước khi release.
+
+## 7. Thiết kế màn hình
+
+### 7.1 Màn chính (port từ file HTML)
+Giữ nguyên bố cục, màu, font, chữ tiếng Việt và hành vi của bản HTML:
+- Header sticky: logo "日", tên app, nút **+ Thêm bài học** (bước 5), avatar Google và menu (Quản lý tài khoản nếu là admin, Đăng xuất).
+- Sidebar trái 300px: tìm kiếm, lọc theo trạng thái và cấp độ, danh sách bài có chấm trạng thái. Dưới 900px chuyển thành ngăn kéo mở bằng nút "Danh sách bài".
+- Header bài: chip (Bài n, cấp độ, chủ đề), tiêu đề Việt + Nhật, 4 ô thống kê, chọn trạng thái, nút Sửa / Copy JSON / Xoá (xác nhận 2 lần như bản cũ).
+- 6 tab, đồng bộ với `?tab=` bằng `window.history.replaceState` (không gọi lại server), nhớ tab cuối trong localStorage `nn-tab`. Hành vi của từng tab lấy theo các hàm `vocab`, `flash`, `kquiz`, `grammar`, `gquiz`, `trans` trong file HTML. Code ở `src/components/lesson/`.
+- Tiến độ (thuộc/ôn lại, điểm cao, câu đã dịch, trạng thái) nằm trong state của `LessonView` và được lưu nền bằng Server Action (`src/app/(app)/lessons/[id]/actions.ts`); lỗi lưu thì hiện toast. Mọi query tiến độ (`src/db/queries/progress.ts`) kiểm tra bài thuộc user trước khi ghi.
+- Quiz được trộn **sau khi mount** (trong effect), vì trộn lúc render sẽ khác nhau giữa server và client.
+- Phát âm: Web Speech API qua `src/lib/speech.ts` (`speak()`), một hàm duy nhất để sau này thay bằng TTS trên cloud nếu cần. Không dùng TikTok TTS (API không chính thức, cần cookie tài khoản TikTok).
+- Hỗ trợ dark mode (`light-dark()`), `prefers-reduced-motion`, `:focus-visible`, vùng bấm tối thiểu 44px như bản gốc.
+
+### 7.1b Trang đăng nhập: vibe "Chiếc khăn gió ấm"
+Ngoài trời trở gió, bên trong ấm áp. Trang này có bảng màu riêng, khác màn học: nền hoàng hôn màu yến mạch, đào và hồng phấn; khăn len đỏ rượu `#9e2b35`, gạch `#c8553d`, mù tạt `#e0a53b`, kem `#f4e4cc`; thẻ giấy kem `#fffaf3`; chữ nâu cacao. Tiêu đề dùng font serif Lora (có dấu tiếng Việt).
+- Chiếc khăn SVG có vân len, quàng qua đỉnh thẻ; đuôi và tua rua đung đưa nhẹ. Nền có vệt gió và vài chiếc lá bay. Mọi chi tiết trang trí đều `aria-hidden`; khi bật `prefers-reduced-motion` thì lá ẩn và không có chuyển động.
+- Nút Google là hành động chính. Form quản trị nằm trong `<details>` "Đăng nhập quản trị", gập sẵn.
+- Có dark mode (đêm gió màu nâu, khăn vẫn ấm). Không dùng lời bài hát có bản quyền; chỉ lấy cảm hứng không khí.
+
+### 7.2 Màn thêm/sửa bài (`/lessons/new`, `/lessons/[id]/edit`)
+Thay ô dán JSON bằng trình soạn thảo theo bước. Đây là các pattern rút ra từ màn nhập của Anki và Quizlet: tự đoán định dạng nhưng cho người dùng sửa lại, xem trước **toàn bộ** các dòng trước khi lưu, và chỉ ra dòng nào lỗi.
+
+Đầu trang có 3 cách bắt đầu:
+1. **Dán JSON từ AI**: có nút "Copy prompt mẫu" (prompt yêu cầu Claude/ChatGPT xuất JSON đúng schema từ ảnh trang sách). Kiểm tra ngay khi dán; lỗi hiện theo từng bài/từng dòng (`vocab[3] thiếu "m"`). Hợp lệ thì đổ vào trình soạn thảo bên dưới, không lưu thẳng.
+2. **Dán bảng từ vựng** (từ Excel, Google Sheets, Quizlet, Anki): tự nhận dấu phân cách (tab/phẩy/chấm phẩy) và cho đổi lại; có bước **ghép cột** (cột nào là Từ, Cách đọc, Nghĩa, Hán Việt, Ví dụ…); xem trước tất cả các dòng, dòng lỗi tô đỏ.
+3. **Soạn từ đầu.**
+
+Trình soạn thảo là một stepper, có thể nhảy giữa các bước:
+`Thông tin bài → Từ vựng → Ngữ pháp → Quiz ngữ pháp → Luyện dịch → Xem trước & Lưu`
+- Từ vựng và các phần khác là **bảng sửa trực tiếp**: Enter ở dòng cuối thì thêm dòng, có nút xoá/kéo để đổi thứ tự, dán nhiều dòng vào bảng thì tách thành nhiều dòng.
+- Ô câu ví dụ có **xem trước furigana trực tiếp** khi gõ `漢字{かんじ}` và `[[từ khoá]]`, kèm gợi ý cú pháp ngắn.
+- Quiz ngữ pháp: 4 ô lựa chọn và nút radio chọn đáp án đúng (không bắt gõ index).
+- Phương án nhiễu cho quiz Kanji không bắt buộc; nếu trống thì quiz tự lấy từ các từ khác trong bài (giống bản HTML).
+- Chỉ bắt buộc: `title` và ít nhất 1 từ vựng có `w` + `m`. Các bước khác cho phép bỏ trống.
+- **Tự lưu nháp** vào `lesson_drafts` (debounce ~1 giây) và có cảnh báo khi rời trang mà chưa lưu.
+- Bước cuối hiển thị bài như ở màn chính (dùng lại component) rồi mới bấm **Lưu bài học**.
+- Cùng một component dùng cho cả thêm mới và sửa.
+
+## 8. Deploy lên Vercel từ GitHub
+
+1. Tạo DB Turso: `turso db create nihongo-bloom` → lấy URL (`turso db show --url`) và token (`turso db tokens create nihongo-bloom`). Có thể dùng Turso integration trên Vercel Marketplace để tự điền env.
+2. Google Cloud Console → OAuth client (Web): Authorized redirect URI = `https://<domain>.vercel.app/api/auth/callback/google` (và `http://localhost:3000/api/auth/callback/google` cho local).
+3. Vercel → **Add New Project → Import** repo GitHub này → khai báo env:
+
+| Biến | Ghi chú |
+|---|---|
+| `DATABASE_URL` | `libsql://...turso.io` |
+| `DATABASE_AUTH_TOKEN` | token Turso |
+| `BETTER_AUTH_SECRET` | chuỗi ngẫu nhiên ≥ 32 ký tự (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL` | `https://<domain>.vercel.app` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | từ Google Cloud |
+| `ADMIN_EMAILS` | email admin, phân tách bằng dấu phẩy (bắt buộc). Admin thêm người khác ở `/admin` |
+
+4. Script `build` chạy migration trước khi build: `"build": "drizzle-kit migrate && next build"`, nên mỗi lần push lên `main` Vercel tự migrate và deploy.
+5. Không cần seed: lần đầu một tài khoản đăng nhập, hook `user.create.after` tự thêm bài mẫu. Muốn thêm lại thì chạy `npm run db:seed -- <email>` với env trỏ tới DB đó.
+
+Lưu ý gói free:
+- Preview deployment dùng **chung DB production** nếu không tách env. Đặt env Preview trỏ sang một DB Turso khác, hoặc tắt preview.
+- Giữ function nhẹ: không dùng thư viện native, không xử lý ảnh trên server, đọc dữ liệu một bài bằng 1–2 query (join/batch), không N+1.
+- Trang bài học render động (cần session); không dùng ISR cho dữ liệu người dùng.
+
+`.env.example` phải liệt kê đủ các biến trên (để giá trị trống). Không commit `.env*`.
+
+## 9. Lệnh
+
+```bash
+npm install
+cp .env.example .env.local      # điền DATABASE_URL=file:./data/nihongo.db và các biến Google
+npm run db:migrate              # drizzle-kit migrate (tạo ./data/nihongo.db)
+npm run db:seed -- you@gmail.com  # (tuỳ chọn) thêm lại bài mẫu cho tài khoản đã đăng nhập
+npm run admin:password -- you@gmail.com tenban  # đặt mật khẩu admin (email phải nằm trong ADMIN_EMAILS); hỏi mật khẩu không hiện ra màn hình
+npm run dev                     # http://localhost:3000
+npm run lint && npm run typecheck && npm test
+npm run db:generate             # sau khi sửa src/db/schema.ts
+npm run db:studio               # xem dữ liệu
+```
+
+## 10. Quy ước code
+
+- Giao diện viết bằng tiếng Việt (giữ nguyên câu chữ của bản HTML); tên biến, tên hàm và comment trong code bằng tiếng Anh.
+- Ưu tiên Server Component; chỉ thêm `"use client"` cho phần tương tác (flashcard, quiz, editor, tìm kiếm sidebar).
+- Ghi dữ liệu qua Server Actions đặt trong `src/app/**/actions.ts`. Mỗi action: `requireUser()` → Zod parse → query → `revalidatePath`.
+- Logic thuần (tạo câu hỏi quiz Kanji, xáo trộn, chuẩn hoá câu trả lời dịch `norm()`, parser furigana, parser TSV/JSON) đặt trong `src/lib/` và có unit test bằng **Vitest**.
+- Bản HTML chặn select/zoom ở vài chỗ; không sao chép những chỗ làm hỏng khả năng truy cập.
+- Mỗi thay đổi lớn phải kiểm tra trên trình duyệt (desktop và màn hình < 900px, sáng và tối) trước khi coi là xong.
+
+## 11. Lộ trình
+
+1. ✅ Khởi tạo Next.js 16 + TS + ESLint + Vitest; `globals.css` lấy token từ file HTML; `.env.example`.
+2. ✅ DB: schema Drizzle, client libSQL, migration, bài mẫu trích từ `L1` trong file HTML.
+3. ✅ Auth: Better Auth + Google + allowlist + `proxy.ts` + `requireUser()` + trang login.
+4. ✅ Màn chính: sidebar, header bài, 6 tab, tiến độ lưu DB. ✅ Trang `/admin` quản lý tài khoản.
+5. Màn thêm/sửa bài: 3 cách nhập, stepper, nháp, xem trước.
+6. Settings: sao lưu/khôi phục JSON, nhập tiến độ từ localStorage.
+7. Security headers, `/security-review`, deploy Vercel + Turso, kiểm tra trên điện thoại.

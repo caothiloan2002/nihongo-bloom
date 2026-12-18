@@ -1,0 +1,59 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { deleteLesson } from "@/db/queries/lessons";
+import { recordQuizScore, saveTranslation, setLessonStatus, setVocabState } from "@/db/queries/progress";
+import { requireUser } from "@/lib/session";
+
+// Every action: requireUser() -> validate input -> ownership-checked query.
+// They return { ok } instead of throwing so the client can show a toast.
+
+const id = z.string().min(1).max(64);
+type Result = { ok: boolean };
+
+export async function setStatusAction(lessonId: string, status: string): Promise<Result> {
+  const user = await requireUser();
+  const input = z.object({ lessonId: id, status: z.enum(["new", "doing", "done"]) }).safeParse({ lessonId, status });
+  if (!input.success) return { ok: false };
+  const ok = await setLessonStatus(user.id, input.data.lessonId, input.data.status);
+  if (ok) refresh(); // the sidebar shows the status dot
+  return { ok };
+}
+
+export async function setVocabStateAction(lessonId: string, vocabId: string, state: string | null): Promise<Result> {
+  const user = await requireUser();
+  const input = z
+    .object({ lessonId: id, vocabId: id, state: z.enum(["known", "review"]).nullable() })
+    .safeParse({ lessonId, vocabId, state });
+  if (!input.success) return { ok: false };
+  return { ok: await setVocabState(user.id, input.data.lessonId, input.data.vocabId, input.data.state) };
+}
+
+export async function recordQuizScoreAction(lessonId: string, kind: string, pct: number): Promise<Result> {
+  const user = await requireUser();
+  const input = z
+    .object({ lessonId: id, kind: z.enum(["kanji", "grammar"]), pct: z.number().int().min(0).max(100) })
+    .safeParse({ lessonId, kind, pct });
+  if (!input.success) return { ok: false };
+  return { ok: await recordQuizScore(user.id, input.data.lessonId, input.data.kind, input.data.pct) };
+}
+
+export async function saveTranslationAction(lessonId: string, translationId: string, answer: string): Promise<Result> {
+  const user = await requireUser();
+  const input = z
+    .object({ lessonId: id, translationId: id, answer: z.string().max(1000) })
+    .safeParse({ lessonId, translationId, answer });
+  if (!input.success) return { ok: false };
+  const d = input.data;
+  return { ok: await saveTranslation(user.id, d.lessonId, d.translationId, d.answer) };
+}
+
+export async function deleteLessonAction(lessonId: string): Promise<Result> {
+  const user = await requireUser();
+  const input = id.safeParse(lessonId);
+  if (!input.success) return { ok: false };
+  if (!(await deleteLesson(user.id, input.data))) return { ok: false };
+  redirect("/");
+}
