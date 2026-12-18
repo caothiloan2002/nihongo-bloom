@@ -10,9 +10,9 @@ Next.js 16.5 khác nhiều so với dữ liệu huấn luyện: trước khi dù
 
 Chuyển bản prototype một file [Học tiếng Nhật theo bài.html](Học%20tiếng%20Nhật%20theo%20bài.html) thành web app **Next.js** chạy trên **Vercel (gói Hobby/free)** cho **người dùng cá nhân**:
 
-- Người dùng đăng ký/đăng nhập chỉ bằng **Google**: lần đầu bấm "Tiếp tục với Google" là tự tạo tài khoản, các lần sau là đăng nhập. Không có form đăng ký.
-- **Chỉ admin** có thêm cách đăng nhập bằng **tên đăng nhập + mật khẩu** (mục "Đăng nhập quản trị" gập sẵn trên trang login). Mật khẩu đặt ở `/admin` hoặc bằng `npm run admin:password`.
-- **Admin quản lý ai được vào** ở trang `/admin`: thêm/gỡ email Google, đổi quyền Thành viên ↔ Admin. Admin gốc khai báo trong env `ADMIN_EMAILS`.
+- Đăng nhập bằng **tên đăng nhập + mật khẩu**. Không có Google/OAuth, không có form tự đăng ký.
+- **Admin tạo tài khoản** ở trang `/admin`: tạo tài khoản (tên đăng nhập, tên hiển thị, mật khẩu, quyền), đặt lại mật khẩu, đổi quyền Thành viên ↔ Admin, khoá/mở khoá. Admin gốc khai báo trong env `ADMIN_USERNAME` + `ADMIN_PASSWORD`, tự được tạo ở lần đăng nhập đầu tiên.
+- Mỗi người tự đổi mật khẩu ở `/account`.
 - **Mỗi tài khoản có bài học và tiến độ riêng** (không dùng chung). Ai được vào cũng được thêm/sửa/xoá bài của chính mình.
 - **Màn chính** giữ nguyên trải nghiệm của file HTML: sidebar danh sách bài + 6 tab (Từ vựng, Flashcard, Quiz Kanji, Ngữ pháp, Quiz ngữ pháp, Luyện dịch).
 - **Màn thêm/sửa bài** dễ dùng hơn so với ô "dán JSON" hiện tại (xem mục 7).
@@ -41,7 +41,7 @@ Vercel Functions **không có ổ đĩa lưu bền**: file ghi vào disk sẽ m�
 - **Next.js 16** (App Router, React Server Components, Server Actions), **TypeScript strict**.
   - Next 16 đổi `middleware.ts` → **`proxy.ts`**. Dùng `proxy.ts`.
   - Bật **`cacheComponents`**: mọi thứ đọc request (session, `headers()`, `searchParams`) hoặc truy vấn DB không cache phải nằm **bên trong `<Suspense>`**, nếu không build sẽ lỗi. Layout không được `await` session ở cấp cao nhất; tách thành component con trong Suspense (xem `src/app/(app)/layout.tsx`). Tài liệu: `node_modules/next/dist/docs/app/guides/authentication-with-cache-components.md`.
-- **Better Auth** (Google provider, adapter Drizzle). Auth.js đã nhập vào Better Auth; không dùng `next-auth` cho code mới.
+- **Better Auth** (plugin `username`, adapter Drizzle). Auth.js đã nhập vào Better Auth; không dùng `next-auth` cho code mới.
 - **Drizzle ORM** + `drizzle-kit` cho schema và migration; **@libsql/client**.
 - **Zod** để kiểm tra mọi input (form, JSON nhập, file nhập).
 - CSS: giữ design token của file HTML (biến CSS `--b`, `--p`, `--bg`…, `light-dark()`), viết bằng **CSS Modules** + một `globals.css` chứa token. Không thêm Tailwind/UI kit trừ khi có lý do rõ ràng.
@@ -61,6 +61,7 @@ src/
     (app)/lessons/new/page.tsx      # Màn thêm bài (mục 7)
     (app)/lessons/[id]/edit/page.tsx
     (app)/admin/                    # Quản lý tài khoản (chỉ admin; người khác nhận 404)
+    (app)/account/                  # Đổi mật khẩu của chính mình
     (app)/settings/page.tsx         # Sao lưu/khôi phục
     api/auth/[...all]/route.ts      # Handler của Better Auth
   components/
@@ -80,7 +81,8 @@ src/
     import/                         # Parser: JSON, TSV/CSV
   proxy.ts                          # Chặn sớm route chưa đăng nhập (chỉ là lớp 1, xem mục 6)
 drizzle/                            # File migration sinh ra; commit vào git
-scripts/seed.ts                     # Thêm lại bài mẫu cho một email đã đăng nhập
+scripts/seed.ts                     # Thêm lại bài mẫu cho một tài khoản (theo username)
+scripts/set-password.ts             # Cứu hộ: đặt lại mật khẩu + mở khoá một tài khoản
 scripts/seed-data/lesson-01.json    # Bài mẫu "Hình ảnh của màu sắc" trích từ file HTML gốc
 data/                               # SQLite local; đã nằm trong .gitignore
 ```
@@ -113,15 +115,15 @@ Quy tắc:
 App cá nhân nhưng có URL public, nên coi như mọi request đều có thể đến từ người lạ.
 
 **Xác thực và phân quyền**
-- Google OAuth cho mọi người; lần đăng nhập đầu tiên tự tạo tài khoản. Chỉ nhận email có `email_verified = true`.
-- Mật khẩu chỉ cho admin (plugin `username` của Better Auth, route `/sign-in/username`):
-  - `emailAndPassword.disableSignUp = true`; `disabledPaths` tắt sign-up, sign-in bằng email, đổi/quên mật khẩu, `update-user` (để không ai tự đặt username) và các endpoint không dùng. Giữ nguyên danh sách này khi sửa `src/lib/auth.ts`.
-  - Hook `session.create.before` từ chối `/sign-in/username` nếu role không phải admin, kể cả khi DB lỡ có mật khẩu cho thành viên.
-  - Mật khẩu 12–128 ký tự, hash scrypt (`hashPassword` của Better Auth) qua `src/db/queries/admin-password.ts`. Đổi mật khẩu thì đăng xuất các phiên khác. Hạ quyền hoặc gỡ quyền thì xoá mật khẩu, username và mọi phiên.
+- Chỉ đăng nhập bằng tên đăng nhập + mật khẩu (plugin `username` của Better Auth, route `/sign-in/username`). Không có OAuth.
+  - Tài khoản chỉ do admin tạo (`createAccount` trong `src/db/queries/accounts.ts`). Bảng `user` có thêm cột `role` (`admin|member`) và `disabled`. Better Auth bắt buộc có email, nên mỗi tài khoản mang email giả `<username>@users.invalid` (không bao giờ gửi mail).
+  - `emailAndPassword.disableSignUp = true`; `disabledPaths` tắt sign-up, sign-in bằng email/social, đổi/quên/đặt mật khẩu, `update-user` (để không ai tự đổi username), `delete-user`, `is-username-available` và các endpoint không dùng. Giữ nguyên danh sách này khi sửa `src/lib/auth.ts`.
+  - Username: `[a-z0-9_.]`, 3–30 ký tự. Mật khẩu 8–128 ký tự, hash scrypt (`hashPassword` của Better Auth). Quy tắc nằm ở `src/lib/accounts.ts` (có test).
+  - Đổi mật khẩu ở `/account` phải nhập mật khẩu hiện tại và đăng xuất các phiên khác. Admin đặt lại mật khẩu thì đăng xuất mọi phiên của người đó.
   - Rate limit lưu trong DB (bảng `rate_limit`, vì bộ nhớ serverless không dùng chung): `/sign-in/username` tối đa 5 lần mỗi 15 phút cho mỗi IP.
-- Ai được vào: email trong env `ADMIN_EMAILS` (luôn là admin, không sửa được từ UI) **hoặc** email có trong bảng `access_list` (admin thêm ở `/admin`, role `member|admin`). Logic nằm ở `src/db/queries/access.ts` (`roleForEmail`) và `src/lib/allowlist.ts` (`resolveRole`, có test). `ADMIN_EMAILS` trống thì không ai đăng nhập được (đóng mặc định).
-- Quyền được kiểm tra ở 3 chỗ: hook `user.create.before` (chặn tạo tài khoản), hook `session.create.before` (chặn mỗi lần đăng nhập), và `getCurrentUser()` ở **mỗi request**. Vì vậy gỡ quyền ở `/admin` có hiệu lực ngay; `removeAccess` cũng xoá session của người đó. Dữ liệu của họ được giữ lại.
-- `requireAdmin()` trả **404** (không phải 403) cho người không phải admin, để không lộ trang tồn tại. Server Actions ở `/admin` tự gọi `requireAdmin()`; admin không thể tự gỡ hoặc hạ quyền chính mình, và không sửa được admin trong env.
+- Admin gốc: env `ADMIN_USERNAME` + `ADMIN_PASSWORD` (≥ 8 ký tự). Nếu username đó chưa có trong DB, hook `hooks.before` của `/sign-in/username` tự tạo (`ensureBootstrapAdmin`). Sau đó mật khẩu nằm trong DB; đổi env không đổi mật khẩu. Admin gốc không sửa/khoá/hạ quyền được từ UI. Quên mật khẩu thì chạy `npm run user:password -- <username>`.
+- Khoá tài khoản: hook `session.create.before` từ chối đăng nhập (403), `setDisabled` xoá mọi session, và `getCurrentUser()` kiểm tra `disabled` ở **mỗi request**, nên có hiệu lực ngay. Dữ liệu của họ được giữ lại.
+- `requireAdmin()` trả **404** (không phải 403) cho người không phải admin, để không lộ trang tồn tại. Mọi chữ trên trang `/admin` (cả tiêu đề) nằm sau `requireAdmin()` trong Suspense, không nằm trong static shell. Server Actions ở `/admin` tự gọi `requireAdmin()`; admin không thể tự khoá hoặc hạ quyền chính mình.
 - `proxy.ts` chỉ là lớp chặn đầu tiên (kiểm tra cookie, redirect `/login`). **Mỗi** Server Component, Server Action và Route Handler đọc/ghi dữ liệu phải tự gọi `requireUser()`. Không bao giờ chỉ dựa vào proxy.
 - Không nhận `userId` từ client; luôn lấy từ session ở server.
 - Đăng xuất phải xoá session trong DB.
@@ -134,10 +136,10 @@ App cá nhân nhưng có URL public, nên coi như mọi request đều có th�
 
 **Secrets và header**
 - Secrets chỉ nằm trong env của Vercel/`.env.local`; không bao giờ dùng tiền tố `NEXT_PUBLIC_` cho chúng. `src/db/*` và `src/lib/auth.ts` import `"server-only"`.
-- `next.config.ts` đặt header: `Content-Security-Policy` (không `unsafe-eval`; font và ảnh avatar từ `*.googleusercontent.com`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (hoặc `frame-ancestors 'none'`), `Permissions-Policy` tắt camera/mic/geolocation.
+- `next.config.ts` đặt header: `Content-Security-Policy` (không `unsafe-eval`; font tự host qua `next/font`, không cần domain ngoài), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (hoặc `frame-ancestors 'none'`), `Permissions-Policy` tắt camera/mic/geolocation.
 - Cookie session: `httpOnly`, `secure`, `sameSite=lax` (mặc định của Better Auth; không tắt).
 - Server Actions đã có kiểm tra Origin của Next. Không tắt nó và không mở `serverActions.allowedOrigins` rộng.
-- Không log email, token hay nội dung session.
+- Không log mật khẩu, token hay nội dung session.
 
 **Quy trình**
 - Trước khi merge mỗi thay đổi về auth, DB, Server Action hoặc import, chạy skill **`/security-review`** và xử lý các phát hiện.
@@ -147,7 +149,7 @@ App cá nhân nhưng có URL public, nên coi như mọi request đều có th�
 
 ### 7.1 Màn chính (port từ file HTML)
 Giữ nguyên bố cục, màu, font, chữ tiếng Việt và hành vi của bản HTML:
-- Header sticky: logo "日", tên app, nút **+ Thêm bài học** (bước 5), avatar Google và menu (Quản lý tài khoản nếu là admin, Đăng xuất).
+- Header sticky: logo "日", tên app, nút **+ Thêm bài học** (bước 5), avatar chữ cái đầu và menu (Đổi mật khẩu, Quản lý tài khoản nếu là admin, Đăng xuất).
 - Sidebar trái 300px: tìm kiếm, lọc theo trạng thái và cấp độ, danh sách bài có chấm trạng thái. Dưới 900px chuyển thành ngăn kéo mở bằng nút "Danh sách bài".
 - Header bài: chip (Bài n, cấp độ, chủ đề), tiêu đề Việt + Nhật, 4 ô thống kê, chọn trạng thái, nút Sửa / Copy JSON / Xoá (xác nhận 2 lần như bản cũ).
 - 6 tab, đồng bộ với `?tab=` bằng `window.history.replaceState` (không gọi lại server), nhớ tab cuối trong localStorage `nn-tab`. Hành vi của từng tab lấy theo các hàm `vocab`, `flash`, `kquiz`, `grammar`, `gquiz`, `trans` trong file HTML. Code ở `src/components/lesson/`.
@@ -159,7 +161,7 @@ Giữ nguyên bố cục, màu, font, chữ tiếng Việt và hành vi của b�
 ### 7.1b Trang đăng nhập: vibe "Chiếc khăn gió ấm"
 Ngoài trời trở gió, bên trong ấm áp. Trang này có bảng màu riêng, khác màn học: nền hoàng hôn màu yến mạch, đào và hồng phấn; khăn len đỏ rượu `#9e2b35`, gạch `#c8553d`, mù tạt `#e0a53b`, kem `#f4e4cc`; thẻ giấy kem `#fffaf3`; chữ nâu cacao. Tiêu đề dùng font serif Lora (có dấu tiếng Việt).
 - Chiếc khăn SVG có vân len, quàng qua đỉnh thẻ; đuôi và tua rua đung đưa nhẹ. Nền có vệt gió và vài chiếc lá bay. Mọi chi tiết trang trí đều `aria-hidden`; khi bật `prefers-reduced-motion` thì lá ẩn và không có chuyển động.
-- Nút Google là hành động chính. Form quản trị nằm trong `<details>` "Đăng nhập quản trị", gập sẵn.
+- Form đăng nhập: tên đăng nhập + mật khẩu, ghi chú "Chưa có tài khoản? Nhờ admin tạo cho bạn." Lỗi 429 (thử quá nhiều), 403 (bị khoá), còn lại là sai thông tin.
 - Có dark mode (đêm gió màu nâu, khăn vẫn ấm). Không dùng lời bài hát có bản quyền; chỉ lấy cảm hứng không khí.
 
 ### 7.2 Màn thêm/sửa bài (`/lessons/new`, `/lessons/[id]/edit`)
@@ -184,8 +186,7 @@ Trình soạn thảo là một stepper, có thể nhảy giữa các bước:
 ## 8. Deploy lên Vercel từ GitHub
 
 1. Tạo DB Turso: `turso db create nihongo-bloom` → lấy URL (`turso db show --url`) và token (`turso db tokens create nihongo-bloom`). Có thể dùng Turso integration trên Vercel Marketplace để tự điền env.
-2. Google Cloud Console → OAuth client (Web): Authorized redirect URI = `https://<domain>.vercel.app/api/auth/callback/google` (và `http://localhost:3000/api/auth/callback/google` cho local).
-3. Vercel → **Add New Project → Import** repo GitHub này → khai báo env:
+2. Vercel → **Add New Project → Import** repo GitHub này → khai báo env:
 
 | Biến | Ghi chú |
 |---|---|
@@ -193,11 +194,11 @@ Trình soạn thảo là một stepper, có thể nhảy giữa các bước:
 | `DATABASE_AUTH_TOKEN` | token Turso |
 | `BETTER_AUTH_SECRET` | chuỗi ngẫu nhiên ≥ 32 ký tự (`openssl rand -base64 32`) |
 | `BETTER_AUTH_URL` | `https://<domain>.vercel.app` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | từ Google Cloud |
-| `ADMIN_EMAILS` | email admin, phân tách bằng dấu phẩy (bắt buộc). Admin thêm người khác ở `/admin` |
+| `ADMIN_USERNAME` | tên đăng nhập của admin gốc (mặc định `admin`) |
+| `ADMIN_PASSWORD` | mật khẩu admin gốc, ≥ 8 ký tự; chỉ dùng để tạo tài khoản ở lần đăng nhập đầu |
 
-4. Script `build` chạy migration trước khi build: `"build": "drizzle-kit migrate && next build"`, nên mỗi lần push lên `main` Vercel tự migrate và deploy.
-5. Không cần seed: lần đầu một tài khoản đăng nhập, hook `user.create.after` tự thêm bài mẫu. Muốn thêm lại thì chạy `npm run db:seed -- <email>` với env trỏ tới DB đó.
+3. Script `build` chạy migration trước khi build: `"build": "drizzle-kit migrate && next build"`, nên mỗi lần push lên `main` Vercel tự migrate và deploy.
+4. Đăng nhập bằng `ADMIN_USERNAME`/`ADMIN_PASSWORD`, vào `/admin` tạo tài khoản cho người khác. Không cần seed: mỗi tài khoản mới tự có bài mẫu. Muốn thêm lại thì chạy `npm run db:seed -- <username>` với env trỏ tới DB đó.
 
 Lưu ý gói free:
 - Preview deployment dùng **chung DB production** nếu không tách env. Đặt env Preview trỏ sang một DB Turso khác, hoặc tắt preview.
@@ -210,10 +211,10 @@ Lưu ý gói free:
 
 ```bash
 npm install
-cp .env.example .env.local      # điền DATABASE_URL=file:./data/nihongo.db và các biến Google
+cp .env.example .env.local      # điền BETTER_AUTH_SECRET và ADMIN_PASSWORD
 npm run db:migrate              # drizzle-kit migrate (tạo ./data/nihongo.db)
-npm run db:seed -- you@gmail.com  # (tuỳ chọn) thêm lại bài mẫu cho tài khoản đã đăng nhập
-npm run admin:password -- you@gmail.com tenban  # đặt mật khẩu admin (email phải nằm trong ADMIN_EMAILS); hỏi mật khẩu không hiện ra màn hình
+npm run db:seed -- tenban       # (tuỳ chọn) thêm lại bài mẫu cho một tài khoản
+npm run user:password -- tenban # cứu hộ: đặt lại mật khẩu + mở khoá; hỏi mật khẩu không hiện ra màn hình
 npm run dev                     # http://localhost:3000
 npm run lint && npm run typecheck && npm test
 npm run db:generate             # sau khi sửa src/db/schema.ts
@@ -233,7 +234,7 @@ npm run db:studio               # xem dữ liệu
 
 1. ✅ Khởi tạo Next.js 16 + TS + ESLint + Vitest; `globals.css` lấy token từ file HTML; `.env.example`.
 2. ✅ DB: schema Drizzle, client libSQL, migration, bài mẫu trích từ `L1` trong file HTML.
-3. ✅ Auth: Better Auth + Google + allowlist + `proxy.ts` + `requireUser()` + trang login.
+3. ✅ Auth: Better Auth (username + mật khẩu, admin tạo tài khoản) + `proxy.ts` + `requireUser()` + trang login.
 4. ✅ Màn chính: sidebar, header bài, 6 tab, tiến độ lưu DB. ✅ Trang `/admin` quản lý tài khoản.
 5. Màn thêm/sửa bài: 3 cách nhập, stepper, nháp, xem trước.
 6. Settings: sao lưu/khôi phục JSON, nhập tiến độ từ localStorage.

@@ -3,7 +3,8 @@
   box-shadow: var(--sh); padding: 18px; display: grid; gap: 12px;
 }
 .side h2 { margin: 0; font-size: 15px; color: var(--mute); }
-.fl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fl { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; }
+.fl select { padding-inline: 10px 6px; text-overflow: ellipsis; }
 .list { display: grid; gap: 8px; max-height: 58vh; overflow: auto; padding: 2px; }
 .li {
   display: flex; align-items: center; gap: 12px; text-align: left; border: 1.5px solid transparent;

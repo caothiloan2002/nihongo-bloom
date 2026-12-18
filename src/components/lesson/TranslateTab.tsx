@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import type { FullLesson } from "@/db/queries/lessons";
-import { speak } from "@/lib/speech";
 import { norm } from "@/lib/text";
 import { Rich } from "../Rich";
-import { SpeakerIcon, useToast } from "./shared";
+import { SpeakerIcon, speakClass, useSpeaker } from "./shared";
 import styles from "./lesson.module.css";
 
 export function TranslateTab({
@@ -45,7 +44,7 @@ function Item({
   saved: string | undefined;
   onCheck: (translationId: string, answer: string) => void;
 }) {
-  const toast = useToast();
+  const speaker = useSpeaker();
   const [text, setText] = useState(saved ?? "");
   const shown = saved !== undefined;
   const typed = text.trim().length > 0;
@@ -71,12 +70,11 @@ function Item({
         {shown && (
           <button
             type="button"
-            className="btn gh"
-            onClick={() => {
-              if (!speak(t.ja)) toast("Trình duyệt này chưa hỗ trợ phát âm tiếng Nhật");
-            }}
+            className={`btn gh ${styles.spBtn} ${speakClass(speaker.state)}`}
+            aria-busy={speaker.state === "loading"}
+            onClick={() => speaker.say(t.ja)}
           >
-            <SpeakerIcon /> Nghe đáp án
+            <SpeakerIcon /> {speaker.state === "loading" ? "Đang tải giọng…" : "Nghe đáp án"}
           </button>
         )}
       </div>

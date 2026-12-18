@@ -51,13 +51,13 @@ export function Sidebar({ lessons }: { lessons: SidebarLesson[] }) {
         />
         <div className={styles.fl}>
           <select className="inp" value={fs} onChange={(e) => setFs(e.target.value)} aria-label="Lọc theo trạng thái">
-            <option value="all">Mọi trạng thái</option>
+            <option value="all">Tất cả</option>
             <option value="new">Chưa học</option>
             <option value="doing">Đang học</option>
-            <option value="done">Đã hoàn thành</option>
+            <option value="done">Hoàn thành</option>
           </select>
           <select className="inp" value={fl} onChange={(e) => setFl(e.target.value)} aria-label="Lọc theo cấp độ">
-            <option value="all">Mọi cấp độ</option>
+            <option value="all">Mọi cấp</option>
             {levels.map((l) => (
               <option key={l} value={l}>
                 {l}

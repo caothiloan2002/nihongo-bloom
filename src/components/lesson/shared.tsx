@@ -41,16 +41,44 @@ export function SpeakerIcon() {
   );
 }
 
-export function SpeakButton({ text, label = "Phát âm", small }: { text: string; label?: string; small?: boolean }) {
+export type SpeakState = "idle" | "loading" | "speaking";
+
+/**
+ * Speaks text and tracks its state, so a button can show feedback at once:
+ * "loading" from the click until the voice starts (browsers can take a second), then "speaking".
+ */
+export function useSpeaker() {
   const toast = useToast();
+  const [state, setState] = useState<SpeakState>("idle");
+  const say = useCallback(
+    (text: string) => {
+      setState("loading");
+      const ok = speak(text, { onStart: () => setState("speaking"), onEnd: () => setState("idle") });
+      if (!ok) {
+        setState("idle");
+        toast("Trình duyệt này chưa hỗ trợ phát âm tiếng Nhật");
+      }
+    },
+    [toast],
+  );
+  return { state, say };
+}
+
+/** Class for a speaker button in the given state (spinner ring while loading, waves while speaking). */
+export const speakClass = (state: SpeakState) =>
+  state === "loading" ? styles.spLoading : state === "speaking" ? styles.spSpeaking : "";
+
+export function SpeakButton({ text, label = "Phát âm", small }: { text: string; label?: string; small?: boolean }) {
+  const { state, say } = useSpeaker();
   return (
     <button
       type="button"
-      className={`${styles.ico} ${small ? styles.sm : ""}`}
-      aria-label={label}
+      className={`${styles.ico} ${small ? styles.sm : ""} ${speakClass(state)}`}
+      aria-label={state === "loading" ? `${label} (đang tải giọng đọc)` : label}
+      aria-busy={state === "loading"}
       onClick={(e) => {
         e.stopPropagation();
-        if (!speak(text)) toast("Trình duyệt này chưa hỗ trợ phát âm tiếng Nhật");
+        say(text);
       }}
     >
       <SpeakerIcon />
