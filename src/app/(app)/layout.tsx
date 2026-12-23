@@ -10,11 +10,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <>
       <header className={styles.top}>
         <Link href="/" className={styles.logo}>
-          <i aria-hidden="true">日</i>
-          <div>
-            Học tiếng Nhật theo bài
-            <small>Từ vựng · Kanji · Ngữ pháp · Luyện dịch</small>
-          </div>
+          <i className="cell" aria-hidden="true">日</i>
+          Học tiếng Nhật theo bài
         </Link>
         {/* The session is read at request time, so it streams in behind this boundary. */}
         <Suspense fallback={<span className={styles.avatarSkeleton} aria-hidden="true" />}>
@@ -26,7 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<AppNavPlaceholder />}>
           <Nav />
         </Suspense>
-        <div className={styles.content}>{children}</div>
+        <div>{children}</div>
       </div>
     </>
   );

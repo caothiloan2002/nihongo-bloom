@@ -49,3 +49,7 @@ export function parseRich(s: string | null | undefined): RichSegment[] {
 /** Normalizes a Japanese answer for keyword matching: drops spaces and punctuation. */
 export const norm = (s: string | null | undefined) =>
   String(s ?? "").replace(/[\s　。、，,.！!？?「」『』（）()・—\-]/g, "");
+
+/** For search: lowercase and without Vietnamese accents ("Tính cách" -> "tinh cach"). Kana marks (が) are kept. */
+export const fold = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").normalize("NFC");

@@ -17,18 +17,17 @@ export function TranslateTab({
   answers: Record<string, string>;
   onCheck: (translationId: string, answer: string) => void;
 }) {
+  if (!items.length) return <p className={styles.empty}>Bài này chưa có câu luyện dịch.</p>;
   return (
     <>
       <div className={styles.ph}>
-        <h2>Luyện dịch Việt → Nhật</h2>
-        <p>Gõ câu tiếng Nhật của bạn, rồi bấm “Kiểm tra / Xem gợi ý” để so với đáp án mẫu và các từ khóa bắt buộc.</p>
+        <h2>Dịch {items.length} câu sang tiếng Nhật</h2>
       </div>
-      {!items.length && <p className={styles.empty}>Bài này chưa có câu luyện dịch.</p>}
-      <div className={styles.tl}>
+      <ol className={styles.items}>
         {items.map((t, i) => (
           <Item key={t.id} t={t} n={i + 1} saved={answers[t.id]} onCheck={onCheck} />
         ))}
-      </div>
+      </ol>
     </>
   );
 }
@@ -50,61 +49,64 @@ function Item({
   const typed = text.trim().length > 0;
 
   return (
-    <div className={styles.ti}>
-      <div className={styles.vi}>
-        <b>{n}</b>
-        <span>{t.vi}</span>
-      </div>
-      <textarea
-        lang="ja"
-        value={text}
-        maxLength={1000}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="日本語で書いてみましょう…"
-        aria-label={`Câu trả lời tiếng Nhật ${n}`}
-      />
-      <div className={styles.btnRow}>
-        <button type="button" className="btn bl" onClick={() => onCheck(t.id, text)}>
-          Kiểm tra / Xem gợi ý
-        </button>
-        {shown && (
-          <button
-            type="button"
-            className={`btn gh ${styles.spBtn} ${speakClass(speaker.state)}`}
-            aria-busy={speaker.state === "loading"}
-            onClick={() => speaker.say(t.ja)}
-          >
-            <SpeakerIcon /> {speaker.state === "loading" ? "Đang tải giọng…" : "Nghe đáp án"}
+    <li>
+      <b className="cell num" aria-hidden="true">
+        {n}
+      </b>
+      <div className={styles.ti}>
+        <h3>{t.vi}</h3>
+        <textarea
+          className="inp"
+          lang="ja"
+          value={text}
+          maxLength={1000}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="日本語で書いてみましょう…"
+          aria-label={`Câu trả lời tiếng Nhật ${n}`}
+        />
+        <div className={styles.btnRow}>
+          <button type="button" className="btn bl" onClick={() => onCheck(t.id, text)}>
+            So với đáp án
           </button>
-        )}
-      </div>
-      {shown && (
-        <div className={styles.ans}>
-          <p className={styles.lab}>Đáp án mẫu</p>
-          <p className={styles.ansJa} lang="ja">
-            <Rich text={t.ja} />
-          </p>
-          <ul className={styles.keys}>
-            {t.keys.map((k) => {
-              const has = typed ? norm(text).includes(norm(k.k)) : null;
-              return (
-                <li key={k.k} className={has == null ? "" : has ? styles.y : styles.n}>
-                  <i aria-hidden="true">{has == null ? "•" : has ? "✓" : "✗"}</i>
-                  <span>
-                    <code lang="ja">{k.k}</code> — {k.d}
-                    {has != null && <span className="sr-only">{has ? " (có trong câu của bạn)" : " (chưa có)"}</span>}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          {typed && (
-            <p className={styles.muted}>
-              ✓ = câu của bạn đã có từ khóa này. Đáp án có thể diễn đạt khác — hãy tự đối chiếu nghĩa.
-            </p>
+          {shown && (
+            <button
+              type="button"
+              className={`btn gh ${styles.spBtn} ${speakClass(speaker.state)}`}
+              aria-busy={speaker.state === "loading"}
+              onClick={() => speaker.say(t.ja)}
+            >
+              <SpeakerIcon /> {speaker.state === "loading" ? "Đang tải giọng…" : "Nghe đáp án"}
+            </button>
           )}
         </div>
-      )}
-    </div>
+        {shown && (
+          <div className={styles.ans}>
+            <h4>Đáp án mẫu</h4>
+            <p className={styles.ansJa} lang="ja">
+              <Rich text={t.ja} />
+            </p>
+            <ul className={styles.keys}>
+              {t.keys.map((k) => {
+                const has = typed ? norm(text).includes(norm(k.k)) : null;
+                return (
+                  <li key={k.k} className={has == null ? "" : has ? styles.y : styles.n}>
+                    <i aria-hidden="true">{has == null ? "•" : has ? "✓" : "✗"}</i>
+                    <span>
+                      <code lang="ja">{k.k}</code>: {k.d}
+                      {has != null && <span className="sr-only">{has ? " (có trong câu của bạn)" : " (chưa có)"}</span>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            {typed && (
+              <p className={styles.info}>
+                ✓ là từ khóa đã có trong câu của bạn. Có thể diễn đạt khác đáp án, hãy tự đối chiếu nghĩa.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </li>
   );
 }

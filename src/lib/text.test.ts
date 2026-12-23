@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasKanji, norm, parseRich, plain } from "./text";
+import { fold, hasKanji, norm, parseRich, plain } from "./text";
 
 describe("parseRich", () => {
   it("parses highlight and furigana like the prototype's rich()", () => {
@@ -36,5 +36,14 @@ describe("plain / hasKanji / norm", () => {
   });
   it("normalizes answers for keyword matching", () => {
     expect(norm("勉強すれば、 する ほど。")).toBe("勉強すればするほど");
+  });
+});
+
+describe("fold", () => {
+  it("ignores Vietnamese accents but keeps Japanese voicing marks", () => {
+    expect(fold("Tính cách ĐỎ")).toBe("tinh cach do");
+    expect(fold("tính cách")).toBe("tinh cach"); // decomposed input
+    expect(fold("ちがう")).toBe("ちがう");
+    expect(fold("ちがう")).not.toBe(fold("ちかう"));
   });
 });

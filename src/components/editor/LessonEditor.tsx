@@ -53,6 +53,10 @@ export function LessonEditor({ lessonId, initial, draft }: { lessonId: string | 
     for (const iss of issues) (m[iss.step] ??= new Set()).add(iss.row ?? -1);
     return m;
   }, [issues]);
+  // Do not report missing fields on a form nobody has touched yet.
+  const untouched = !lessonId && !dirty && !restored;
+  // A new lesson starts with the three ways to fill it in; the editor itself comes after one is chosen.
+  const importing = !lessonId && start !== null;
   const bad = (s: StepKey) => issuesBy[s] ?? new Set<number>();
 
   function update(next: EditorLesson | ((d: EditorLesson) => EditorLesson)) {
@@ -144,7 +148,7 @@ export function LessonEditor({ lessonId, initial, draft }: { lessonId: string | 
       <div className={styles.head}>
         <h1>
           {lessonId ? "Sửa bài học" : "Thêm bài học mới"}
-          <small>{data.title || "Chưa có tên bài"}</small>
+          {data.title && <small>{data.title}</small>}
         </h1>
         <Link className="btn gh" href={lessonId ? `/lessons/${lessonId}` : "/"}>
           {lessonId ? "Quay lại bài" : "Huỷ"}
@@ -161,73 +165,76 @@ export function LessonEditor({ lessonId, initial, draft }: { lessonId: string | 
       )}
 
       {lessonId ? (
-        <details className={styles.card} open={start !== null} onToggle={(e) => !e.currentTarget.open && setStart(null)}>
+        <details className={`${styles.card} ${styles.more}`} open={start !== null} onToggle={(e) => !e.currentTarget.open && setStart(null)}>
           <summary style={{ cursor: "pointer", fontWeight: 700 }}>Nhập thêm từ JSON hoặc bảng từ vựng</summary>
-          <StartPanel mode={start} onMode={setStart} editing onLesson={loadLesson} onRows={addRows} />
+          <StartPanel mode={start} onMode={(m) => setStart(start === m ? null : m)} editing onLesson={loadLesson} onRows={addRows} />
         </details>
       ) : (
         <StartPanel
-          mode={start}
-          onMode={(m) => {
-            setStart(m === "blank" ? null : m);
-            if (m === "blank") go("info");
-          }}
+          mode={start ?? "blank"}
+          onMode={(m) => setStart(m === "blank" ? null : m)}
           editing={false}
           onLesson={loadLesson}
           onRows={addRows}
         />
       )}
 
-      <nav className={styles.stepper} aria-label="Các bước soạn bài">
-        {STEPS.map((s, i) => (
-          <button
-            key={s.key}
-            type="button"
-            className={`${styles.step} ${step === s.key ? styles.on : ""}`}
-            aria-current={step === s.key ? "step" : undefined}
-            onClick={() => go(s.key)}
-          >
-            <i>{i + 1}</i>
-            {s.label}
-            {counts[s.key] ? <small>({counts[s.key]})</small> : null}
-            {s.key !== "preview" && issuesBy[s.key] && <span className={styles.dot} aria-label="có lỗi" />}
-          </button>
-        ))}
-      </nav>
+      {!importing && (
+        <>
+          <nav className={styles.stepper} aria-label="Các bước soạn bài">
+            {STEPS.map((s, i) => (
+              <button
+                key={s.key}
+                type="button"
+                className={`${styles.step} ${step === s.key ? styles.on : ""}`}
+                aria-current={step === s.key ? "step" : undefined}
+                onClick={() => go(s.key)}
+              >
+                <i>{i + 1}</i>
+                {s.label}
+                {counts[s.key] ? <small>({counts[s.key]})</small> : null}
+                {!untouched && s.key !== "preview" && issuesBy[s.key] && <span className={styles.dot} aria-label="có lỗi" />}
+              </button>
+            ))}
+          </nav>
 
-      {step === "info" && <InfoStep data={data} onChange={patch} issues={issues.filter((x) => x.step === "info")} />}
-      {step === "vocab" && <VocabStep rows={data.vocab} onChange={(vocab) => patch({ vocab })} badRows={bad("vocab")} />}
-      {step === "grammar" && <GrammarStep items={data.grammar} onChange={(grammar) => patch({ grammar })} badRows={bad("grammar")} />}
-      {step === "gquiz" && <QuizStep items={data.gquiz} onChange={(gquiz) => patch({ gquiz })} badRows={bad("gquiz")} />}
-      {step === "trans" && <TransStep items={data.trans} onChange={(trans) => patch({ trans })} badRows={bad("trans")} />}
-      {step === "preview" && (
-        <PreviewStep lesson={lesson} issues={issues} serverErrors={serverErrors} onGo={go} lessonNo={data.no} />
+          {step === "info" && <InfoStep data={data} onChange={patch} issues={untouched ? [] : issues.filter((x) => x.step === "info")} />}
+          {step === "vocab" && <VocabStep rows={data.vocab} onChange={(vocab) => patch({ vocab })} badRows={bad("vocab")} />}
+          {step === "grammar" && <GrammarStep items={data.grammar} onChange={(grammar) => patch({ grammar })} badRows={bad("grammar")} />}
+          {step === "gquiz" && <QuizStep items={data.gquiz} onChange={(gquiz) => patch({ gquiz })} badRows={bad("gquiz")} />}
+          {step === "trans" && <TransStep items={data.trans} onChange={(trans) => patch({ trans })} badRows={bad("trans")} />}
+          {step === "preview" && (
+            <PreviewStep lesson={lesson} issues={issues} serverErrors={serverErrors} onGo={go} lessonNo={data.no} />
+          )}
+
+          <div className={styles.footer}>
+            <span className={`${styles.saveState} ${draftState === "error" ? styles.err : ""}`} aria-live="polite">
+              {draftState === "saving"
+                ? "Đang lưu nháp…"
+                : draftState === "error"
+                  ? "Chưa lưu được nháp (mất kết nối?)"
+                  : savedAt && dirty
+                    ? `Đã lưu nháp lúc ${time(savedAt)}`
+                    : untouched
+                      ? "Chưa có gì để lưu"
+                      : issues.length
+                        ? `Còn ${issues.length} lỗi cần sửa`
+                        : "Sẵn sàng lưu"}
+            </span>
+            <button type="button" className="btn gh" disabled={stepIndex === 0} onClick={() => go(STEPS[stepIndex - 1].key)}>
+              ← Trước
+            </button>
+            {step !== "preview" && (
+              <button type="button" className="btn gh" onClick={() => go(STEPS[stepIndex + 1].key)}>
+                Tiếp →
+              </button>
+            )}
+            <button type="button" className="btn bl" onClick={save} disabled={saving}>
+              {saving ? "Đang lưu…" : "Lưu bài học"}
+            </button>
+          </div>
+        </>
       )}
-
-      <div className={styles.footer}>
-        <span className={`${styles.saveState} ${draftState === "error" ? styles.err : ""}`} aria-live="polite">
-          {draftState === "saving"
-            ? "Đang lưu nháp…"
-            : draftState === "error"
-              ? "Chưa lưu được nháp (mất kết nối?)"
-              : savedAt && dirty
-                ? `Đã lưu nháp lúc ${time(savedAt)}`
-                : issues.length
-                  ? `Còn ${issues.length} lỗi cần sửa`
-                  : "Sẵn sàng lưu"}
-        </span>
-        <button type="button" className="btn gh" disabled={stepIndex === 0} onClick={() => go(STEPS[stepIndex - 1].key)}>
-          ← Trước
-        </button>
-        {step !== "preview" && (
-          <button type="button" className="btn gh" onClick={() => go(STEPS[stepIndex + 1].key)}>
-            Tiếp →
-          </button>
-        )}
-        <button type="button" className="btn pk" onClick={save} disabled={saving}>
-          {saving ? "Đang lưu…" : "Lưu bài học"}
-        </button>
-      </div>
     </div>
   );
 }

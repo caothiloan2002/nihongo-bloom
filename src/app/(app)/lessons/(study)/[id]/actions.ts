@@ -19,7 +19,7 @@ export async function setStatusAction(lessonId: string, status: string): Promise
   const input = z.object({ lessonId: id, status: z.enum(["new", "doing", "done"]) }).safeParse({ lessonId, status });
   if (!input.success) return { ok: false };
   const ok = await setLessonStatus(user.id, input.data.lessonId, input.data.status);
-  if (ok) refresh(); // the sidebar shows the status dot
+  if (ok) refresh(); // the lesson list shows the status
   return { ok };
 }
 
@@ -29,7 +29,9 @@ export async function setVocabStateAction(lessonId: string, vocabId: string, sta
     .object({ lessonId: id, vocabId: id, state: z.enum(["known", "review"]).nullable() })
     .safeParse({ lessonId, vocabId, state });
   if (!input.success) return { ok: false };
-  return { ok: await setVocabState(user.id, input.data.lessonId, input.data.vocabId, input.data.state) };
+  const ok = await setVocabState(user.id, input.data.lessonId, input.data.vocabId, input.data.state);
+  if (ok) refresh(); // the lesson list shows the number of known words
+  return { ok };
 }
 
 export async function recordQuizScoreAction(lessonId: string, kind: string, pct: number): Promise<Result> {

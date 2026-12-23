@@ -15,7 +15,7 @@ beforeAll(async () => {
 it("shares a lesson read-only with the chosen account only, with separate progress", async () => {
   const { createAccount, setRole } = await import("./accounts");
   const { deleteLesson, getLesson, listLessons, setLessonShare, updateLesson } = await import("./lessons");
-  const { setLessonStatus } = await import("./progress");
+  const { recordQuizScore, saveTranslation, setLessonStatus, setVocabState } = await import("./progress");
   const owner = await createAccount({ username: "owner", name: "O", password: "password-1", role: "admin" });
   const member = await createAccount({ username: "member", name: "M", password: "password-1", role: "member" });
   const other = await createAccount({ username: "other", name: "X", password: "password-1", role: "member" });
@@ -43,7 +43,19 @@ it("shares a lesson read-only with the chosen account only, with separate progre
   expect(await updateLesson(member, id, { title: "x", vocab: [{ w: "x", m: "x" }] }, { vocab: [], grammar: [], gquiz: [], trans: [] })).toBe(false);
   expect(await deleteLesson(member, id)).toBe(false);
 
-  expect((await getLesson(owner, id))?.sharedWith).toEqual(["member"]);
+  // The owner sees how far each person has got, without mixing in the owner's own progress.
+  const full = (await getLesson(owner, id))!;
+  await setVocabState(member, id, full.vocab[0].id, "known");
+  await setVocabState(member, id, full.vocab[1].id, "review");
+  await setVocabState(owner, id, full.vocab[2].id, "known");
+  await saveTranslation(member, id, full.trans[0].id, "x");
+  await recordQuizScore(member, id, "kanji", 75);
+  expect((await getLesson(owner, id))?.sharedWith).toMatchObject([
+    { username: "member", name: "M", status: "done", known: 1, review: 1, translated: 1, kanjiBest: 75, grammarBest: null },
+  ]);
+  await setLessonShare(owner, id, "other", true);
+  expect((await getLesson(owner, id))?.sharedWith[1]).toMatchObject({ username: "other", status: "new", known: 0, studiedAt: null });
+
   await setLessonShare(owner, id, "member", false);
   expect(await visible()).toBe(false);
   await setLessonShare(owner, id, "member", true);

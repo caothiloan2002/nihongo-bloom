@@ -5,61 +5,60 @@ import { SpeakButton } from "./shared";
 import styles from "./lesson.module.css";
 
 export function GrammarTab({ grammar }: { grammar: FullLesson["grammar"] }) {
+  if (!grammar.length) return <p className={styles.empty}>Bài này chưa có phần ngữ pháp.</p>;
   return (
     <>
       <div className={styles.ph}>
-        <h2>Phân tích ngữ pháp · {grammar.length} mẫu</h2>
-        <p>
-          Mỗi thẻ gồm công thức kết hợp, ý nghĩa, câu ví dụ trích từ bài (phần ngữ pháp được tô đậm) và điểm cần phân
-          biệt.
-        </p>
+        <h2>{grammar.length} mẫu ngữ pháp</h2>
       </div>
-      {!grammar.length && <p className={styles.empty}>Bài này chưa có phần ngữ pháp.</p>}
-      <div className={styles.gl}>
+      <ol className={styles.items}>
         {grammar.map((g, i) => (
-          <article key={g.id} className={styles.gc}>
-            <header>
-              <b>{i + 1}</b>
+          <li key={g.id}>
+            <b className="cell num" aria-hidden="true">
+              {i + 1}
+            </b>
+            <div>
               <h3 lang="ja">{g.p}</h3>
-            </header>
-            <div className={styles.gb}>
-              {g.f && (
-                <div>
-                  <p className={styles.lab}>Công thức</p>
-                  <div className={styles.fm} lang="ja">
-                    {g.f}
-                  </div>
-                </div>
-              )}
-              <div>
-                <p className={styles.lab}>Ý nghĩa &amp; sắc thái</p>
-                <p>
+              <dl>
+                {g.f && (
+                  <>
+                    <dt>Công thức</dt>
+                    <dd lang="ja" className={styles.fm}>
+                      {g.f}
+                    </dd>
+                  </>
+                )}
+                <dt>Ý nghĩa</dt>
+                <dd>
                   <b>{g.m}</b> {g.n}
-                </p>
-              </div>
-              {g.ex && (
-                <div>
-                  <p className={styles.lab}>Ví dụ trong bài</p>
-                  <div className={styles.ex}>
-                    <p lang="ja">
-                      <Rich text={g.ex} /> <SpeakButton text={plain(g.ex)} small />
-                    </p>
-                    <p className={styles.exv}>{g.exv}</p>
-                  </div>
-                </div>
-              )}
-              {g.cf && (
-                <div className={styles.cf}>
-                  <p className={styles.lab}>Phân biệt / lưu ý</p>
-                  <p>
-                    <Rich text={g.cf} />
-                  </p>
-                </div>
-              )}
+                </dd>
+                {g.ex && (
+                  <>
+                    <dt>Ví dụ</dt>
+                    <dd className={styles.gex}>
+                      <div>
+                        <p lang="ja" className={styles.exJa}>
+                          <Rich text={g.ex} />
+                        </p>
+                        <p className={styles.info}>{g.exv}</p>
+                      </div>
+                      <SpeakButton text={plain(g.ex)} label={`Phát âm ví dụ của ${g.p}`} />
+                    </dd>
+                  </>
+                )}
+                {g.cf && (
+                  <>
+                    <dt>Lưu ý</dt>
+                    <dd>
+                      <Rich text={g.cf} />
+                    </dd>
+                  </>
+                )}
+              </dl>
             </div>
-          </article>
+          </li>
         ))}
-      </div>
+      </ol>
     </>
   );
 }

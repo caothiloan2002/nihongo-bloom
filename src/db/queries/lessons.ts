@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, max, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, max, or, sql } from "drizzle-orm";
 import { lessonInputSchema, type Lesson, type LessonInput } from "@/lib/lesson-schema";
 import { db } from "../client";
 import {
@@ -24,8 +24,19 @@ export const visibleTo = (userId: string) =>
     inArray(lessons.id, db.select({ id: lessonShares.lessonId }).from(lessonShares).where(eq(lessonShares.userId, userId))),
   );
 
-/** Lessons in the sidebar, with the user's status for each. */
+/** Lessons in the sidebar, with the user's status and number of known words for each. */
 export async function listLessons(userId: string) {
+  const words = db
+    .select({ lessonId: vocab.lessonId, total: count(vocab.id).as("total"), known: count(vocabProgress.vocabId).as("known") })
+    .from(vocab)
+    .innerJoin(lessons, eq(lessons.id, vocab.lessonId))
+    .leftJoin(
+      vocabProgress,
+      and(eq(vocabProgress.vocabId, vocab.id), eq(vocabProgress.userId, userId), eq(vocabProgress.state, "known")),
+    )
+    .where(visibleTo(userId))
+    .groupBy(vocab.lessonId)
+    .as("words");
   return db
     .select({
       id: lessons.id,
@@ -35,8 +46,11 @@ export async function listLessons(userId: string) {
       level: lessons.level,
       topic: lessons.topic,
       status: lessonProgress.status,
+      words: words.total,
+      known: words.known,
     })
     .from(lessons)
+    .leftJoin(words, eq(words.lessonId, lessons.id))
     .leftJoin(
       lessonProgress,
       and(eq(lessonProgress.lessonId, lessons.id), eq(lessonProgress.userId, userId)),
@@ -239,6 +253,26 @@ export async function getLesson(userId: string, lessonId: string) {
     .limit(1);
   if (!lesson) return null;
 
+  // Per-person totals for this lesson, shown to its owner next to each person it is shared with.
+  const words = db
+    .select({
+      userId: vocabProgress.userId,
+      known: sql<number>`sum(${vocabProgress.state} = 'known')`.as("known"),
+      review: sql<number>`sum(${vocabProgress.state} = 'review')`.as("review"),
+    })
+    .from(vocabProgress)
+    .innerJoin(vocab, eq(vocab.id, vocabProgress.vocabId))
+    .where(eq(vocab.lessonId, lessonId))
+    .groupBy(vocabProgress.userId)
+    .as("words");
+  const checked = db
+    .select({ userId: translationProgress.userId, translated: count(translations.id).as("translated") })
+    .from(translationProgress)
+    .innerJoin(translations, eq(translations.id, translationProgress.translationId))
+    .where(eq(translations.lessonId, lessonId))
+    .groupBy(translationProgress.userId)
+    .as("checked");
+
   const [v, g, q, t, lp, vp, tp, shares] = await db.batch([
     db.select().from(vocab).where(eq(vocab.lessonId, lessonId)).orderBy(asc(vocab.pos)),
     db.select().from(grammar).where(eq(grammar.lessonId, lessonId)).orderBy(asc(grammar.pos)),
@@ -259,9 +293,25 @@ export async function getLesson(userId: string, lessonId: string) {
       .innerJoin(translations, eq(translations.id, translationProgress.translationId))
       .where(and(eq(translationProgress.userId, userId), eq(translations.lessonId, lessonId))),
     db
-      .select({ username: user.username })
+      .select({
+        username: user.username,
+        name: user.name,
+        status: lessonProgress.status,
+        kanjiBest: lessonProgress.kanjiBest,
+        grammarBest: lessonProgress.grammarBest,
+        studiedAt: lessonProgress.updatedAt,
+        known: words.known,
+        review: words.review,
+        translated: checked.translated,
+      })
       .from(lessonShares)
       .innerJoin(user, eq(user.id, lessonShares.userId))
+      .leftJoin(
+        lessonProgress,
+        and(eq(lessonProgress.userId, lessonShares.userId), eq(lessonProgress.lessonId, lessonShares.lessonId)),
+      )
+      .leftJoin(words, eq(words.userId, lessonShares.userId))
+      .leftJoin(checked, eq(checked.userId, lessonShares.userId))
       .where(eq(lessonShares.lessonId, lessonId))
       .orderBy(asc(user.username)),
   ]);
@@ -278,8 +328,17 @@ export async function getLesson(userId: string, lessonId: string) {
     source: lesson.source,
     /** Owned by this user: may edit and delete it. */
     mine,
-    /** Usernames it is shared with; only the owner gets to see them. */
-    sharedWith: mine ? shares.map((s) => s.username ?? "") : [],
+    /** People it is shared with and how far each has got; only the owner gets to see this. */
+    sharedWith: mine
+      ? shares.map((s) => ({
+          ...s,
+          username: s.username ?? "",
+          status: s.status ?? ("new" as LessonStatus),
+          known: s.known ?? 0,
+          review: s.review ?? 0,
+          translated: s.translated ?? 0,
+        }))
+      : [],
     vocab: v.map((x) => ({
       id: x.id,
       w: x.w,

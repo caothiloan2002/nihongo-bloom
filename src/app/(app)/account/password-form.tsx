@@ -31,7 +31,7 @@ export function PasswordForm() {
         </p>
       )}
       <div className={styles.actions}>
-        <button className="btn pk" disabled={pending}>
+        <button className="btn bl" disabled={pending}>
           {pending ? "Đang lưu…" : "Đổi mật khẩu"}
         </button>
       </div>

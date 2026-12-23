@@ -2,7 +2,7 @@
    paper card inside. Oat, dusty peach and mauve sky; burgundy, rust and mustard wool. */
 .page {
   --ink: light-dark(#3b2a26, #f3e6da);
-  --soft: light-dark(#8a6f66, #c9b2a6);
+  --soft: light-dark(#7a6057, #c9b2a6);
   --paper: light-dark(#fffaf3, #2a201e);
   --line: light-dark(#ead9c8, #44332f);
   --wool: #9e2b35;
@@ -106,7 +106,7 @@
 .form { display: grid; gap: 12px; margin-top: 4px; }
 .form label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--soft); }
 .form :global(.inp) { background: light-dark(#fff, #352925); border-color: var(--line); min-height: 48px; }
-.form :global(.inp):focus { border-color: var(--mustard); }
+.form :global(.inp):focus { border-color: var(--mustard); outline-color: var(--mustard); }
 .submit {
   min-height: 50px; border: 0; border-radius: 16px; font-weight: 800; font-size: 16px;
   background: var(--wool); color: #fff8ef; margin-top: 4px;

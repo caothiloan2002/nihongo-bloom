@@ -1,4 +1,7 @@
 import { Lora } from "next/font/google";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { getCurrentUser } from "@/lib/session";
 import { LoginCard } from "./login-card";
 import { Scarf, WindAndLeaves } from "./scarf";
 import styles from "./login.module.css";
@@ -11,6 +14,9 @@ export const metadata = { title: "Đăng nhập · Học tiếng Nhật theo bà
 export default function LoginPage() {
   return (
     <main className={`${styles.page} ${lora.variable}`}>
+      <Suspense fallback={null}>
+        <RedirectSignedIn />
+      </Suspense>
       <WindAndLeaves />
       <div className={styles.cardWrap}>
         <Scarf />
@@ -35,4 +41,10 @@ export default function LoginPage() {
       </div>
     </main>
   );
+}
+
+/** Checks the session itself, not just the cookie, so a stale cookie still gets the form. */
+async function RedirectSignedIn() {
+  if (await getCurrentUser()) redirect("/");
+  return null;
 }

@@ -1,0 +1,7 @@
+/* Squares shrink to fit the width they are given: --n is the number of characters. */
+.wrap { display: block; width: 100%; container-type: inline-size; }
+.row { --s: min(var(--max, 148px), calc(100cqw / var(--n))); display: flex; justify-content: center; }
+.row > * { width: var(--s); height: var(--s); font-size: calc(var(--s) * 0.7); }
+.row > * + * { margin-left: -2px; }
+.long { display: block; font-size: clamp(32px, 7vw, 56px); font-weight: 700; line-height: 1.4; }
+.rest { display: block; font-size: 20px; font-weight: 700; margin-top: 8px; }

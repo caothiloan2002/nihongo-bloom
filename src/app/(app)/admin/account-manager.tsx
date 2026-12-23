@@ -90,7 +90,7 @@ export function AccountManager({ meId, rows }: { meId: string; rows: Row[] }) {
           </label>
         </div>
         <div className={styles.actions}>
-          <button className="btn pk" disabled={creating}>
+          <button className="btn bl" disabled={creating}>
             {creating ? "Đang tạo…" : "Tạo tài khoản"}
           </button>
         </div>
@@ -215,7 +215,7 @@ function AccountRow({ row, isMe, onResult }: { row: Row; isMe: boolean; onResult
           <button type="button" className="btn gh" onClick={() => setNewPw(suggestPassword())}>
             Tạo ngẫu nhiên
           </button>
-          <button className="btn pk" disabled={pending}>
+          <button className="btn bl" disabled={pending}>
             Lưu
           </button>
         </form>

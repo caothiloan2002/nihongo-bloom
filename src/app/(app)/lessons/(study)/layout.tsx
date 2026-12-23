@@ -8,12 +8,12 @@ import styles from "../../app.module.css";
 export default function StudyLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={styles.study}>
-      <div className={styles.sideCol}>
+      <div>
         <Suspense fallback={<div className={styles.sideSkeleton} aria-hidden="true" />}>
           <LessonSidebar />
         </Suspense>
       </div>
-      <main className={styles.main}>{children}</main>
+      <main>{children}</main>
     </div>
   );
 }

@@ -1,34 +1,50 @@
-.side {
-  align-self: start; position: sticky; top: 88px; background: var(--card); border-radius: 24px;
-  box-shadow: var(--sh); padding: 18px; display: grid; gap: 12px;
+.rail, .side { position: sticky; top: 76px; }
+.rail svg, .side svg, .switch svg {
+  width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
 }
-.side h2 { margin: 0; font-size: 15px; color: var(--mute); }
+
+/* ---------- Collapsed: a column of lesson numbers ---------- */
+.rail { display: grid; gap: 4px; align-content: start; width: 48px; max-height: calc(100dvh - 92px); overflow-y: auto; scrollbar-width: none; }
+.rail button, .rail a, .head button {
+  display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 14px;
+  background: none; color: var(--mute); font-size: 19px; font-weight: 800; text-decoration: none;
+}
+.rail button:hover, .rail a:hover, .head button:hover, .list a:hover { background: color-mix(in srgb, var(--line) 60%, transparent); color: var(--ink); }
+.rail a { align-content: center; line-height: 1.15; }
+.rail small { font-size: 13px; font-weight: 700; }
+.rail a.on, .list a.on { background: var(--b5); color: var(--bd); }
+
+/* ---------- Expanded list ---------- */
+.side { display: none; gap: 14px; }
+.side.wide { display: grid; width: 272px; }
+.head { display: flex; align-items: center; justify-content: space-between; }
+.head h2 { margin: 0; font-size: 17px; }
 .fl { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; }
 .fl select { padding-inline: 10px 6px; text-overflow: ellipsis; }
-.list { display: grid; gap: 8px; max-height: 58vh; overflow: auto; padding: 2px; }
-.li {
-  display: flex; align-items: center; gap: 12px; text-align: left; border: 1.5px solid transparent;
-  background: var(--bg); border-radius: 16px; padding: 10px 12px; min-height: 56px; color: inherit;
-  text-decoration: none; transition: border-color 0.15s, background 0.15s;
-}
-.li:hover { border-color: var(--b5); }
-.li.on { background: var(--b5); border-color: var(--b); }
-.no {
-  flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px;
-  background: var(--card); font-weight: 800; color: var(--bd);
-}
-.lt { flex: 1; display: grid; line-height: 1.3; }
-.lt small { color: var(--mute); font-size: 13px; }
-.dot { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
-.s-doing { background: var(--b); }
-.s-done { background: var(--p); }
-.legend { display: flex; gap: 12px; font-size: 13px; color: var(--mute); flex-wrap: wrap; }
-.legend span { display: flex; align-items: center; gap: 6px; }
-.empty { color: var(--mute); font-size: 14px; text-align: center; padding: 16px; margin: 0; }
-.menuBtn { display: none; }
+.list { display: grid; gap: 4px; align-content: start; max-height: calc(100dvh - 270px); overflow-y: auto; }
+.list a { display: flex; gap: 12px; padding: 12px 14px; border-radius: 16px; color: var(--mute); text-decoration: none; line-height: 1.35; }
+.list a > span { flex: 1; display: grid; }
+.list a > span b { color: var(--ink); }
+.list small { font-size: 14px; color: var(--mute); }
+.list a.on .state { color: var(--bd); font-weight: 700; }
+.no { flex: none; min-width: 22px; font-size: 20px; line-height: 1.2; }
+.empty { color: var(--mute); text-align: center; padding: 16px; margin: 0; }
+
+.switch { display: none; }
 
 @media (max-width: 900px) {
-  .menuBtn { display: inline-flex; justify-self: start; }
-  .side { display: none; position: static; }
-  .side.open { display: grid; }
+  /* The current lesson is the button that opens the list; room on the right for the lesson's ⋯ menu. */
+  .switch {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 6px 60px 6px 12px;
+    border: 0; background: var(--card); text-align: left; line-height: 1.25;
+  }
+  .switch :global(.cell) { width: 40px; height: 40px; font-size: 26px; }
+  .switch > span { flex: 1; display: grid; }
+  .switch b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .switch small { font-size: 14px; color: var(--mute); }
+  .rail, .side.wide { display: none; }
+  .side.open { display: grid; position: static; width: auto; padding: 8px 16px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .head { display: none; }
+  .list { max-height: 60dvh; }
 }

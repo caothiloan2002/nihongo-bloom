@@ -20,9 +20,9 @@ import styles from "./editor.module.css";
 export type StartMode = "json" | "table" | "blank";
 
 const WAYS: { key: StartMode; title: string; text: string }[] = [
-  { key: "json", title: "Dán JSON từ AI", text: "Gửi ảnh trang sách cho Claude/ChatGPT kèm prompt mẫu, rồi dán kết quả vào đây." },
-  { key: "table", title: "Dán bảng từ vựng", text: "Copy từ Excel, Google Sheets, Quizlet hoặc Anki. Tự nhận cột, bạn chỉnh lại được." },
-  { key: "blank", title: "Soạn từ đầu", text: "Gõ trực tiếp từng từ, mẫu ngữ pháp và câu luyện dịch." },
+  { key: "json", title: "Nhờ AI đọc ảnh sách", text: "điền sẵn cả bài" },
+  { key: "table", title: "Dán bảng từ vựng", text: "từ Excel, Sheets, Quizlet, Anki" },
+  { key: "blank", title: "Soạn từ đầu", text: "gõ từng từ" },
 ];
 
 export function StartPanel({
@@ -33,31 +33,24 @@ export function StartPanel({
   onRows,
 }: {
   mode: StartMode | null;
-  onMode: (m: StartMode | null) => void;
+  onMode: (m: StartMode) => void;
   /** True when editing a saved lesson (importing replaces its content). */
   editing: boolean;
   onLesson: (l: Lesson) => void;
   onRows: (rows: TableRow[]) => void;
 }) {
   return (
-    <section className={styles.card} aria-labelledby="start-title">
-      <h2 id="start-title">{editing ? "Nhập thêm dữ liệu" : "Bắt đầu"}</h2>
+    <section className={styles.start} aria-label="Cách nhập bài">
       <div className={styles.ways} role="group" aria-label="Cách nhập bài">
         {WAYS.filter((w) => !(editing && w.key === "blank")).map((w) => (
-          <button
-            key={w.key}
-            type="button"
-            className={`${styles.way} ${mode === w.key ? styles.on : ""}`}
-            aria-pressed={mode === w.key}
-            onClick={() => onMode(mode === w.key ? null : w.key)}
-          >
-            <b>{w.title}</b>
+          <button key={w.key} type="button" aria-pressed={mode === w.key} onClick={() => onMode(w.key)}>
+            {w.title}
             <span>{w.text}</span>
           </button>
         ))}
       </div>
       {mode === "json" && <JsonImport editing={editing} onLesson={onLesson} />}
-      {mode === "table" && <TableImport onRows={onRows} />}
+      {mode === "table" && <TableImport editing={editing} onRows={onRows} />}
     </section>
   );
 }
@@ -67,61 +60,85 @@ export function StartPanel({
 function JsonImport({ editing, onLesson }: { editing: boolean; onLesson: (l: Lesson) => void }) {
   const [text, setText] = useState("");
   const [pick, setPick] = useState(0);
-  const [copied, setCopied] = useState<"" | "ok" | "fail">("");
+  const [copied, setCopied] = useState(false);
+  const [showPrompt, setShowPrompt] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const deferred = useDeferredValue(text);
   const result = useMemo(() => (deferred.trim() ? parseLessonJson(deferred) : null), [deferred]);
 
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(AI_PROMPT);
-      setCopied("ok");
+      setCopied(true);
     } catch {
-      setCopied("fail"); // shows the prompt in a box to copy by hand
+      setShowPrompt(true); // to copy by hand
+      setCopyFailed(true);
     }
   }
 
   return (
-    <div className={styles.card} style={{ boxShadow: "none", padding: 0 }}>
+    <>
       <ol className={styles.steps3}>
-        <li>Bấm <b>Copy prompt mẫu</b>.</li>
-        <li>Mở Claude hoặc ChatGPT, dán prompt và gửi kèm ảnh trang sách.</li>
-        <li>Copy câu trả lời (JSON) và dán vào ô bên dưới. Có lỗi thì sửa ngay tại đây hoặc nhờ AI sửa.</li>
-      </ol>
-      <div className={styles.row}>
-        <button type="button" className="btn bl" onClick={copyPrompt}>
-          {copied === "ok" ? "✓ Đã copy prompt" : "Copy prompt mẫu"}
-        </button>
-        <details>
-          <summary className="btn gh" style={{ listStyle: "none" }}>
-            Xem prompt
-          </summary>
-          <textarea className={`inp ${styles.big} ${styles.promptBox}`} readOnly value={AI_PROMPT} aria-label="Prompt mẫu" />
-        </details>
-      </div>
-      {copied === "fail" && (
-        <>
-          <p className={styles.muted}>Trình duyệt không cho copy tự động. Chọn hết nội dung bên dưới rồi copy:</p>
+        <li>
+          <b className="cell num" aria-hidden="true">
+            1
+          </b>
+          <div>
+            <b>Copy câu lệnh mẫu</b>
+            <p>Câu lệnh này dặn AI trả về đúng định dạng của app.</p>
+          </div>
+          <div className={styles.row}>
+            <button type="button" className="btn" aria-expanded={showPrompt} onClick={() => setShowPrompt((x) => !x)}>
+              {showPrompt ? "Ẩn câu lệnh" : "Xem trước"}
+            </button>
+            <button type="button" className="btn bl" onClick={copyPrompt}>
+              {copied ? "✓ Đã copy" : "Copy câu lệnh"}
+            </button>
+          </div>
+          {showPrompt && (
+            <div className={styles.full}>
+              {copyFailed && <p>Trình duyệt không cho copy tự động. Chọn hết nội dung bên dưới rồi copy:</p>}
+              <textarea
+                className={`inp ${styles.big} ${styles.promptBox}`}
+                readOnly
+                value={AI_PROMPT}
+                aria-label="Câu lệnh mẫu"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            </div>
+          )}
+        </li>
+        <li>
+          <b className="cell num" aria-hidden="true">
+            2
+          </b>
+          <div>
+            <b>Gửi cho Claude hoặc ChatGPT</b>
+            <p>Dán câu lệnh, gửi kèm ảnh chụp các trang sách.</p>
+          </div>
+        </li>
+        <li>
+          <b className="cell num" aria-hidden="true">
+            3
+          </b>
+          <div>
+            <b id="json-title">Dán câu trả lời vào đây</b>
+            <p>App kiểm tra ngay và chỉ ra dòng nào thiếu.</p>
+          </div>
           <textarea
-            className={`inp ${styles.big} ${styles.promptBox}`}
-            readOnly
-            value={AI_PROMPT}
-            aria-label="Prompt mẫu"
-            onFocus={(e) => e.currentTarget.select()}
+            className={`inp ${styles.big} ${styles.full}`}
+            spellCheck={false}
+            value={text}
+            maxLength={MAX_IMPORT_BYTES}
+            onChange={(e) => {
+              setText(e.target.value);
+              setPick(0);
+            }}
+            placeholder="Dán toàn bộ câu trả lời của AI…"
+            aria-labelledby="json-title"
           />
-        </>
-      )}
-      <textarea
-        className={`inp ${styles.big}`}
-        spellCheck={false}
-        value={text}
-        maxLength={MAX_IMPORT_BYTES}
-        onChange={(e) => {
-          setText(e.target.value);
-          setPick(0);
-        }}
-        placeholder='{"title": "…", "vocab": [ … ]}'
-        aria-label="JSON bài học"
-      />
+        </li>
+      </ol>
       {result && !result.ok && (
         <ul className={styles.errs} aria-live="polite">
           {result.errors.map((e, i) => (
@@ -146,14 +163,15 @@ function JsonImport({ editing, onLesson }: { editing: boolean; onLesson: (l: Les
                 ))}
               </select>
             )}
-            <button type="button" className="btn pk" onClick={() => onLesson(result.lessons[Math.min(pick, result.lessons.length - 1)])}>
-              {editing ? "Thay nội dung bài bằng JSON này" : "Đưa vào trình soạn thảo"}
+            <button type="button" className="btn bl" onClick={() => onLesson(result.lessons[Math.min(pick, result.lessons.length - 1)])}>
+              {editing ? "Thay nội dung bài bằng câu trả lời này" : "Xem lại bài"}
             </button>
           </div>
           {editing && <p className={styles.muted}>Tiến độ học của các từ cũ sẽ không giữ lại được nếu thay toàn bộ nội dung.</p>}
         </>
       )}
-    </div>
+      {!result && !editing && <p className={styles.muted}>Sau khi dán, bạn xem lại và sửa từng phần trước khi lưu.</p>}
+    </>
   );
 }
 
@@ -162,7 +180,7 @@ const summary = (l: Lesson) =>
 
 /* ---------- 2. Vocabulary table ---------- */
 
-function TableImport({ onRows }: { onRows: (rows: TableRow[]) => void }) {
+function TableImport({ editing, onRows }: { editing: boolean; onRows: (rows: TableRow[]) => void }) {
   const [text, setText] = useState("");
   const [delim, setDelim] = useState<Delimiter | null>(null); // null = auto
   const [header, setHeader] = useState<boolean | null>(null);
@@ -179,7 +197,7 @@ function TableImport({ onRows }: { onRows: (rows: TableRow[]) => void }) {
   const used = columns.filter(Boolean);
 
   return (
-    <div className={styles.card} style={{ boxShadow: "none", padding: 0 }}>
+    <div className={editing ? styles.start : styles.card}>
       <textarea
         className={`inp ${styles.big}`}
         spellCheck={false}
@@ -190,7 +208,7 @@ function TableImport({ onRows }: { onRows: (rows: TableRow[]) => void }) {
           setMap(null);
           setHeader(null);
         }}
-        placeholder={"連絡\tれんらく\tliên lạc\tLIÊN LẠC\n予定\tよてい\tdự định\tDỰ ĐỊNH"}
+        placeholder={"Dán bảng vào đây, mỗi từ một dòng. Ví dụ:\n連絡\tれんらく\tliên lạc\tLIÊN LẠC\n予定\tよてい\tdự định\tDỰ ĐỊNH"}
         aria-label="Bảng từ vựng"
       />
       {cells.length > 0 && (
@@ -274,7 +292,7 @@ function TableImport({ onRows }: { onRows: (rows: TableRow[]) => void }) {
           </div>
 
           <div className={styles.row}>
-            <button type="button" className="btn pk" disabled={!good.length} onClick={() => onRows(good.map((r) => r.row))}>
+            <button type="button" className="btn bl" disabled={!good.length} onClick={() => onRows(good.map((r) => r.row))}>
               Thêm {good.length} từ vào bài
             </button>
             {rows.length > good.length && (

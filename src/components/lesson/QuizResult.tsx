@@ -23,9 +23,9 @@ export function QuizResult({
         {score} / {total} câu đúng
       </h2>
       <p>{resultMessage(pct)}</p>
-      <p className={styles.muted}>Điểm cao nhất: {Math.max(best ?? 0, pct)}%</p>
-      <button type="button" className="btn pk" onClick={onAgain}>
-        Làm lại (trộn câu mới)
+      <p className={styles.info}>Điểm cao nhất: {Math.max(best ?? 0, pct)}%</p>
+      <button type="button" className="btn bl" onClick={onAgain}>
+        Làm lại với câu mới
       </button>
     </div>
   );

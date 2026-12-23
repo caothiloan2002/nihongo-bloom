@@ -14,7 +14,7 @@ Chuyển bản prototype một file [Học tiếng Nhật theo bài.html](Học%
 - **Admin tạo tài khoản** ở trang `/admin`: tạo tài khoản (tên đăng nhập, tên hiển thị, mật khẩu, quyền), đặt lại mật khẩu, đổi quyền Thành viên ↔ Admin, khoá/mở khoá (khoá tự hết sau 1 tiếng). Admin gốc khai báo trong env `ADMIN_USERNAME` + `ADMIN_PASSWORD`, tự được tạo ở lần đăng nhập đầu tiên.
 - Mỗi người tự đổi mật khẩu ở `/account`.
 - **Mỗi tài khoản có bài học và tiến độ riêng**. Admin có thể **chia sẻ** từng bài của mình cho từng tài khoản theo tên đăng nhập (bảng `lesson_shares`): người nhận học với tiến độ riêng, chỉ chủ bài sửa/xoá được. Ai được vào cũng được thêm/sửa/xoá bài của chính mình.
-- **Màn chính** giữ nguyên trải nghiệm của file HTML: sidebar danh sách bài + 6 tab (Từ vựng, Flashcard, Quiz Kanji, Ngữ pháp, Quiz ngữ pháp, Luyện dịch).
+- **Màn chính** theo trải nghiệm của file HTML: danh sách bài (thụt vào được) + 6 tab (Từ vựng, Flashcard, Quiz Kanji, Ngữ pháp, Quiz ngữ pháp, Luyện dịch).
 - **Màn thêm/sửa bài** dễ dùng hơn so với ô "dán JSON" hiện tại (xem mục 7).
 - Dữ liệu (bài học + tiến độ) lưu trong **SQLite** thay vì localStorage.
 - Deploy chỉ bằng cách **import repo GitHub vào Vercel** + điền biến môi trường. Không cần server riêng.
@@ -68,9 +68,9 @@ src/
     (app)/settings/page.tsx         # Sao lưu/khôi phục
     api/auth/[...all]/route.ts      # Handler của Better Auth
   components/
-    lesson/                         # LessonHeader, Tabs, VocabTable, Flashcard, KanjiQuiz, GrammarList, GrammarQuiz, Translate
+    lesson/                         # LessonView (đầu bài + tab), Sidebar, Quiz, mỗi tab một file *Tab.tsx
     editor/                         # Các bước của màn thêm bài
-    ui/                             # Button, Chip, Modal, Toast, Input
+    Menu.tsx, Cells.tsx              # Dùng chung: menu thả xuống, ô tập viết kanji
     Furigana.tsx                    # Render "漢字{かんじ}" và "[[...]]" thành <ruby>/<mark> bằng React (không dùng HTML string)
   db/
     client.ts                       # import "server-only"; tạo libsql client từ env
@@ -128,7 +128,7 @@ App cá nhân nhưng có URL public, nên coi như mọi request đều có th�
 - Admin gốc: env `ADMIN_USERNAME` + `ADMIN_PASSWORD` (≥ 8 ký tự). Nếu username đó chưa có trong DB, hook `hooks.before` của `/sign-in/username` tự tạo (`ensureBootstrapAdmin`). Sau đó mật khẩu nằm trong DB; đổi env không đổi mật khẩu. Admin gốc không sửa/khoá/hạ quyền được từ UI. Quên mật khẩu thì chạy `npm run user:password -- <username>`.
 - Khoá tài khoản kéo dài 1 tiếng (`LOCK_MS`, cột `locked_until`) rồi tự mở. Hook `session.create.before` từ chối đăng nhập (403), `setDisabled` xoá mọi session, và `getCurrentUser()` kiểm tra khoá ở **mỗi request**, nên có hiệu lực ngay. Dữ liệu của họ được giữ lại.
 - `requireAdmin()` trả **404** (không phải 403) cho người không phải admin, để không lộ trang tồn tại. Mọi chữ trên trang `/admin` (cả tiêu đề) nằm sau `requireAdmin()` trong Suspense, không nằm trong static shell. Server Actions ở `/admin` tự gọi `requireAdmin()`; admin không thể tự khoá hoặc hạ quyền chính mình.
-- `proxy.ts` chỉ là lớp chặn đầu tiên (kiểm tra cookie, redirect `/login`). **Mỗi** Server Component, Server Action và Route Handler đọc/ghi dữ liệu phải tự gọi `requireUser()`. Không bao giờ chỉ dựa vào proxy.
+- `proxy.ts` chỉ là lớp chặn đầu tiên (kiểm tra cookie, redirect `/login`). Không redirect `/login` → `/` ở đây: cookie còn mà phiên đã mất sẽ gây vòng lặp vô hạn; trang login tự chuyển hướng khi phiên thật sự hợp lệ. **Mỗi** Server Component, Server Action và Route Handler đọc/ghi dữ liệu phải tự gọi `requireUser()`. Không bao giờ chỉ dựa vào proxy.
 - Không nhận `userId` từ client; luôn lấy từ session ở server.
 - Đăng xuất phải xoá session trong DB.
 
@@ -151,12 +151,24 @@ App cá nhân nhưng có URL public, nên coi như mọi request đều có th�
 
 ## 7. Thiết kế màn hình
 
-### 7.1 Màn chính (port từ file HTML)
-Giữ nguyên bố cục, màu, font, chữ tiếng Việt và hành vi của bản HTML:
-- Header sticky: logo "日", tên app, nút **+ Thêm bài học** (bước 5), avatar chữ cái đầu và menu (Đổi mật khẩu, Quản lý tài khoản nếu là admin, Đăng xuất).
-- Sidebar trái 300px: tìm kiếm, lọc theo trạng thái và cấp độ, danh sách bài có chấm trạng thái. Dưới 900px chuyển thành ngăn kéo mở bằng nút "Danh sách bài".
-- Header bài: chip (Bài n, cấp độ, chủ đề), tiêu đề Việt + Nhật, 4 ô thống kê, chọn trạng thái, nút Sửa / Copy JSON / Xoá (xác nhận 2 lần như bản cũ).
-- 6 tab, đồng bộ với `?tab=` bằng `window.history.replaceState` (không gọi lại server), nhớ tab cuối trong localStorage `nn-tab`. Hành vi của từng tab lấy theo các hàm `vocab`, `flash`, `kquiz`, `grammar`, `gquiz`, `trans` trong file HTML. Code ở `src/components/lesson/`.
+### 7.1 Màn chính
+Màu, font, chữ tiếng Việt và hành vi lấy từ bản HTML; bố cục và hình khối theo bản thiết kế lại 12/2026:
+
+**Ngôn ngữ hình ảnh** (giữ nhất quán khi thêm màn mới)
+- Dấu ấn riêng là **ô vở tập viết kanji** (`.cell` trong `globals.css`, `Cells.tsx` cho cả từ): logo, chữ đầu của bài, mặt trước flashcard, câu hỏi quiz, số thứ tự.
+- Màu có nghĩa: **xanh** = đang chọn, nút chính, đã thuộc; **hồng** = cách đọc (furigana), cần ôn lại. Không dùng gradient trang trí, không đổi màu xen kẽ cho vui.
+- Danh sách là các **dòng có đường kẻ**, không lồng thẻ trong thẻ, không viền màu bên trái. Không có đoạn chữ giải thích cách dùng ở đầu mỗi tab.
+- Tương phản chữ ≥ 4.5:1 (cả placeholder), furigana ≥ 12px, vùng bấm ≥ 40px.
+
+**Bố cục**
+- Header 60px: logo + avatar (menu `Menu.tsx`: tự đóng khi bấm ra ngoài, bấm link, Esc). Thanh điều hướng trái mặc định chỉ có icon (`nn-nav-collapsed`).
+- Danh sách bài mặc định **thụt thành cột số bài**; bấm để mở (tìm kiếm, "Đang học, thuộc 12/36 từ"; bộ lọc chỉ hiện khi có từ 9 bài). Chọn một bài thì danh sách tự đóng lại. Nhớ trong localStorage `nn-list-open`.
+- Đầu bài lớn (trạng thái, Sửa bài) chỉ ở tab Từ vựng; các tab khác thu nhỏ. Copy JSON, Xoá (xác nhận 2 lần) nằm trong menu ⋯, ở đầu bài nhỏ thì cả trạng thái, Sửa, Chia sẻ cũng vào đó.
+- Bảng **Chia sẻ** (chỉ admin là chủ bài): thêm/ngừng chia sẻ theo tên đăng nhập và xem tiến độ từng người nhận (`sharedWith` của `getLesson`: từ đã thuộc/cần ôn, điểm 2 quiz, số câu đã dịch, lần học gần nhất). Không cho xem câu dịch họ gõ.
+- ≤ 900px: điều hướng thành thanh dưới đáy (`--navh`), ở màn học ẩn header, nút tên bài mở danh sách bài, menu ⋯ ở góc phải trên.
+- 6 tab, số liệu nằm ngay trên tab (`カード 12/36`), đồng bộ với `?tab=` bằng `window.history.replaceState` (không gọi lại server), nhớ tab cuối trong localStorage `nn-tab`. Tab ẩn vẫn được giữ bằng React `<Activity>` để không mất câu đang gõ hay quiz đang làm; vì vậy effect chạy lại mỗi lần hiện tab. Code ở `src/components/lesson/`.
+- Hai quiz dùng chung `Quiz.tsx` (phím 1–4 chọn, Enter sang câu). Trả lời sai ở Quiz Kanji thì từ đó chuyển thành "Cần ôn lại". Flashcard: Space lật, ← → chuyển thẻ, sau khi lật thì 1 = Cần ôn lại, 2 = Đã thuộc.
+- Tìm kiếm không cần dấu (`fold()` trong `src/lib/text.ts`).
 - Tiến độ (thuộc/ôn lại, điểm cao, câu đã dịch, trạng thái) nằm trong state của `LessonView` và được lưu nền bằng Server Action (`src/app/(app)/lessons/(study)/[id]/actions.ts`); lỗi lưu thì hiện toast. Mọi query tiến độ (`src/db/queries/progress.ts`) kiểm tra bài thuộc user trước khi ghi.
 - Quiz được trộn **sau khi mount** (trong effect), vì trộn lúc render sẽ khác nhau giữa server và client.
 - Phát âm: Web Speech API qua `src/lib/speech.ts` (`speak()`), một hàm duy nhất để sau này thay bằng TTS trên cloud nếu cần. Không dùng TikTok TTS (API không chính thức, cần cookie tài khoản TikTok).
@@ -171,8 +183,8 @@ Ngoài trời trở gió, bên trong ấm áp. Trang này có bảng màu riêng
 ### 7.2 Màn thêm/sửa bài (`/lessons/new`, `/lessons/[id]/edit`)
 Thay ô dán JSON bằng trình soạn thảo theo bước. Đây là các pattern rút ra từ màn nhập của Anki và Quizlet: tự đoán định dạng nhưng cho người dùng sửa lại, xem trước **toàn bộ** các dòng trước khi lưu, và chỉ ra dòng nào lỗi.
 
-Đầu trang có 3 cách bắt đầu:
-1. **Dán JSON từ AI**: có nút "Copy prompt mẫu" (prompt yêu cầu Claude/ChatGPT xuất JSON đúng schema từ ảnh trang sách). Kiểm tra ngay khi dán; lỗi hiện theo từng bài/từng dòng (`vocab[3] thiếu "m"`). Hợp lệ thì đổ vào trình soạn thảo bên dưới, không lưu thẳng.
+Bài mới mở bằng 3 cách bắt đầu (dải tab), chọn xong mới hiện trình soạn thảo; form chưa ai đụng tới thì không báo lỗi:
+1. **Nhờ AI đọc ảnh sách** (3 bước đánh số): có nút "Copy câu lệnh" (prompt yêu cầu Claude/ChatGPT xuất JSON đúng schema từ ảnh trang sách). Kiểm tra ngay khi dán; lỗi hiện theo từng bài/từng dòng (`vocab[3] thiếu "m"`). Hợp lệ thì đổ vào trình soạn thảo bên dưới, không lưu thẳng.
 2. **Dán bảng từ vựng** (từ Excel, Google Sheets, Quizlet, Anki): tự nhận dấu phân cách (tab/phẩy/chấm phẩy) và cho đổi lại; có bước **ghép cột** (cột nào là Từ, Cách đọc, Nghĩa, Hán Việt, Ví dụ…); xem trước tất cả các dòng, dòng lỗi tô đỏ.
 3. **Soạn từ đầu.**
 

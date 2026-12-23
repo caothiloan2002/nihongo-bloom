@@ -1,0 +1,14 @@
+.menu { position: relative; }
+.menu > summary {
+  list-style: none; cursor: pointer; width: 44px; height: 44px; border-radius: 14px;
+  display: grid; place-items: center; color: var(--bd);
+}
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary:hover, .menu[open] > summary { background: color-mix(in srgb, var(--b) 18%, transparent); }
+.panel {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 15; width: 270px; padding: 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--sh);
+  display: grid; gap: 10px;
+}
+.panel p { margin: 0; display: grid; line-height: 1.4; }
+.panel small { color: var(--mute); overflow-wrap: anywhere; }

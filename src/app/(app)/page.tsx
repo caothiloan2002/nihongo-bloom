@@ -23,7 +23,7 @@ async function OpenLatest() {
   return (
     <div className={styles.empty}>
       <p>Chưa có bài học nào.</p>
-      <Link className="btn pk" href="/lessons/new">
+      <Link className="btn bl" href="/lessons/new">
         + Thêm bài học đầu tiên
       </Link>
     </div>

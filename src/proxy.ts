@@ -8,11 +8,9 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = Boolean(getSessionCookie(request));
-
-  if (pathname === "/login") {
-    return hasSession ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
-  }
-  if (!hasSession) {
+  // /login must stay reachable with a cookie: its session may be gone (locked account, password reset),
+  // and sending it back to "/" would loop forever. The login page itself redirects valid sessions.
+  if (pathname !== "/login" && !hasSession) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return NextResponse.next();

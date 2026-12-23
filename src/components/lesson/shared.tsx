@@ -68,12 +68,12 @@ export function useSpeaker() {
 export const speakClass = (state: SpeakState) =>
   state === "loading" ? styles.spLoading : state === "speaking" ? styles.spSpeaking : "";
 
-export function SpeakButton({ text, label = "Phát âm", small }: { text: string; label?: string; small?: boolean }) {
+export function SpeakButton({ text, label = "Phát âm" }: { text: string; label?: string }) {
   const { state, say } = useSpeaker();
   return (
     <button
       type="button"
-      className={`${styles.ico} ${small ? styles.sm : ""} ${speakClass(state)}`}
+      className={`${styles.ico} ${speakClass(state)}`}
       aria-label={state === "loading" ? `${label} (đang tải giọng đọc)` : label}
       aria-busy={state === "loading"}
       onClick={(e) => {
@@ -86,12 +86,16 @@ export function SpeakButton({ text, label = "Phát âm", small }: { text: string
   );
 }
 
-/* ---------- Progress bar & quiz result ---------- */
+/** Secondary facts about a word on one line: part of speech, level, Hán Việt. */
+export const wordInfo = (v: { pos: string; lvl: string; hv: string }) =>
+  [v.pos, v.lvl, v.hv && `Hán Việt: ${v.hv}`].filter(Boolean).join(", ");
 
-export function Bar({ pct }: { pct: number }) {
+/** Blue for known, pink for to review; the numbers are always written next to it. */
+export function Progress({ known, review, total }: { known: number; review: number; total: number }) {
   return (
-    <div className={styles.fcbar}>
-      <i style={{ width: `${pct}%` }} />
+    <div className={styles.fcbar} aria-hidden="true">
+      <i style={{ width: `${(known / total) * 100}%` }} />
+      <i style={{ width: `${(review / total) * 100}%` }} />
     </div>
   );
 }
