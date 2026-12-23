@@ -2,13 +2,35 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import styles from "./app.module.css";
 
 export function UserMenu({ name, username, isAdmin }: { name: string; username: string; isAdmin: boolean }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const menu = useRef<HTMLDetailsElement>(null);
+
+  // <details> only closes from its own summary; also close on an outside click, a followed link, or Escape.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const el = menu.current;
+      const target = e.target as Element;
+      if (el?.open && (!el.contains(target) || target.closest("a"))) el.open = false;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const el = menu.current;
+      if (e.key !== "Escape" || !el?.open) return;
+      el.open = false;
+      el.querySelector("summary")?.focus();
+    };
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
   async function signOut() {
     setPending(true);
@@ -19,7 +41,7 @@ export function UserMenu({ name, username, isAdmin }: { name: string; username: 
   }
 
   return (
-    <details className={styles.menu}>
+    <details className={styles.menu} ref={menu}>
       <summary aria-label={`Tài khoản: ${name}`}>
         <span className={styles.initial}>{name.slice(0, 1).toUpperCase()}</span>
       </summary>

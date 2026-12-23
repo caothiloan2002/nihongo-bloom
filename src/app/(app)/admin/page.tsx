@@ -24,13 +24,14 @@ async function Accounts() {
       <h1>Quản lý tài khoản</h1>
       <p className={styles.lead}>
         Tạo tài khoản rồi gửi tên đăng nhập và mật khẩu cho người dùng. Mỗi tài khoản có bài học và tiến độ riêng. Khoá
-        tài khoản thì người đó bị đăng xuất ngay; bài học của họ vẫn được giữ lại.
+        tài khoản thì người đó bị đăng xuất ngay và không đăng nhập được trong 1 tiếng, sau đó tự mở lại.
       </p>
       <AccountManager
         meId={me.id}
         rows={rows.map((r) => ({
           ...r,
-          lastSeen: r.lastSeen?.toISOString() ?? null,
+          lockedUntil: r.lockedUntil?.toISOString() ?? null,
+          lastLoginAt: r.lastLoginAt?.toISOString() ?? null,
           createdAt: r.createdAt.toISOString(),
         }))}
       />

@@ -75,6 +75,6 @@ export async function setDisabledAction(id: string, disabled: boolean): Promise<
   refresh();
   return {
     ok: true,
-    message: input.data.disabled ? `Đã khoá “${t.acc.username}” và đăng xuất người đó.` : `Đã mở khoá “${t.acc.username}”.`,
+    message: input.data.disabled ? `Đã khoá “${t.acc.username}” trong 1 tiếng và đăng xuất người đó.` : `Đã mở khoá “${t.acc.username}”.`,
   };
 }

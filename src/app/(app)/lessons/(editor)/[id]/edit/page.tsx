@@ -20,8 +20,8 @@ export default function EditLessonPage({ params }: PageProps<"/lessons/[id]/edit
 async function EditLesson({ params }: Pick<PageProps<"/lessons/[id]/edit">, "params">) {
   const user = await requireUser();
   const { id } = await params;
-  const lesson = await getLesson(user.id, id); // ownership-checked
-  if (!lesson) notFound();
+  const lesson = await getLesson(user.id, id);
+  if (!lesson?.mine) notFound(); // shared lessons are read-only for everyone but the owner
   const draft = await getDraft(user.id, lesson.id);
   return (
     <LessonEditor

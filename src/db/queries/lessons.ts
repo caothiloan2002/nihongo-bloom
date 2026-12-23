@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, max, or } from "drizzle-orm";
 import { lessonInputSchema, type Lesson, type LessonInput } from "@/lib/lesson-schema";
 import { db } from "../client";
 import {
@@ -7,13 +7,22 @@ import {
   grammarQuiz,
   lessonProgress,
   lessons,
+  lessonShares,
   translationProgress,
   translations,
+  user,
   vocab,
   vocabProgress,
 } from "../schema";
 import sampleLesson1 from "../../../scripts/seed-data/lesson-01.json";
 import sampleLesson2 from "../../../scripts/seed-data/lesson-02.json";
+
+/** Lessons the user may study: their own plus the ones shared with them. Editing still needs ownership. */
+export const visibleTo = (userId: string) =>
+  or(
+    eq(lessons.userId, userId),
+    inArray(lessons.id, db.select({ id: lessonShares.lessonId }).from(lessonShares).where(eq(lessonShares.userId, userId))),
+  );
 
 /** Lessons in the sidebar, with the user's status for each. */
 export async function listLessons(userId: string) {
@@ -32,7 +41,7 @@ export async function listLessons(userId: string) {
       lessonProgress,
       and(eq(lessonProgress.lessonId, lessons.id), eq(lessonProgress.userId, userId)),
     )
-    .where(eq(lessons.userId, userId))
+    .where(visibleTo(userId))
     .orderBy(asc(lessons.no), asc(lessons.createdAt));
 }
 
@@ -46,7 +55,7 @@ export async function createLesson(userId: string, input: LessonInput): Promise<
     const [row] = await db
       .select({ last: max(lessons.no) })
       .from(lessons)
-      .where(eq(lessons.userId, userId));
+      .where(visibleTo(userId));
     no = (row?.last ?? 0) + 1;
   }
 
@@ -221,16 +230,16 @@ export async function seedSampleLessons(userId: string): Promise<string[]> {
 
 export type LessonStatus = "new" | "doing" | "done";
 
-/** A lesson with all its parts and the user's progress, or null if it is not theirs. */
+/** A lesson with all its parts and the user's own progress, or null if they may not see it. */
 export async function getLesson(userId: string, lessonId: string) {
   const [lesson] = await db
     .select()
     .from(lessons)
-    .where(and(eq(lessons.id, lessonId), eq(lessons.userId, userId)))
+    .where(and(eq(lessons.id, lessonId), visibleTo(userId)))
     .limit(1);
   if (!lesson) return null;
 
-  const [v, g, q, t, lp, vp, tp] = await db.batch([
+  const [v, g, q, t, lp, vp, tp, shares] = await db.batch([
     db.select().from(vocab).where(eq(vocab.lessonId, lessonId)).orderBy(asc(vocab.pos)),
     db.select().from(grammar).where(eq(grammar.lessonId, lessonId)).orderBy(asc(grammar.pos)),
     db.select().from(grammarQuiz).where(eq(grammarQuiz.lessonId, lessonId)).orderBy(asc(grammarQuiz.pos)),
@@ -249,9 +258,16 @@ export async function getLesson(userId: string, lessonId: string) {
       .from(translationProgress)
       .innerJoin(translations, eq(translations.id, translationProgress.translationId))
       .where(and(eq(translationProgress.userId, userId), eq(translations.lessonId, lessonId))),
+    db
+      .select({ username: user.username })
+      .from(lessonShares)
+      .innerJoin(user, eq(user.id, lessonShares.userId))
+      .where(eq(lessonShares.lessonId, lessonId))
+      .orderBy(asc(user.username)),
   ]);
 
   const progress = lp[0];
+  const mine = lesson.userId === userId;
   return {
     id: lesson.id,
     no: lesson.no,
@@ -260,6 +276,10 @@ export async function getLesson(userId: string, lessonId: string) {
     level: lesson.level,
     topic: lesson.topic,
     source: lesson.source,
+    /** Owned by this user: may edit and delete it. */
+    mine,
+    /** Usernames it is shared with; only the owner gets to see them. */
+    sharedWith: mine ? shares.map((s) => s.username ?? "") : [],
     vocab: v.map((x) => ({
       id: x.id,
       w: x.w,
@@ -294,17 +314,37 @@ export async function latestLessonId(userId: string): Promise<string | null> {
     .select({ id: lessonProgress.lessonId })
     .from(lessonProgress)
     .innerJoin(lessons, eq(lessons.id, lessonProgress.lessonId))
-    .where(and(eq(lessonProgress.userId, userId), eq(lessons.userId, userId)))
+    .where(and(eq(lessonProgress.userId, userId), visibleTo(userId)))
     .orderBy(desc(lessonProgress.updatedAt))
     .limit(1);
   if (recent) return recent.id;
   const [first] = await db
     .select({ id: lessons.id })
     .from(lessons)
-    .where(eq(lessons.userId, userId))
+    .where(visibleTo(userId))
     .orderBy(asc(lessons.no), asc(lessons.createdAt))
     .limit(1);
   return first?.id ?? null;
+}
+
+/**
+ * Shares one of the owner's own lessons with an account, or stops sharing it (the other person's
+ * progress is kept). `username` must be normalized. Callers check that the owner is an admin.
+ */
+export async function setLessonShare(ownerId: string, lessonId: string, username: string, shared: boolean) {
+  const [[lesson], [target]] = await db.batch([
+    db
+      .select({ id: lessons.id })
+      .from(lessons)
+      .where(and(eq(lessons.id, lessonId), eq(lessons.userId, ownerId))),
+    db.select({ id: user.id }).from(user).where(eq(user.username, username)),
+  ]);
+  if (!lesson) return "no_lesson";
+  if (!target) return "no_user";
+  if (target.id === ownerId) return "self";
+  if (shared) await db.insert(lessonShares).values({ userId: target.id, lessonId }).onConflictDoNothing();
+  else await db.delete(lessonShares).where(and(eq(lessonShares.userId, target.id), eq(lessonShares.lessonId, lessonId)));
+  return "ok";
 }
 
 /** Deletes a lesson the user owns (parts and progress cascade). Returns false if not found. */

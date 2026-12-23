@@ -1,19 +1,28 @@
 import "server-only";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
-import { and, asc, eq, ne, sql } from "drizzle-orm";
-import { bootstrapAdmin, bootstrapUsername, normalizeUsername, placeholderEmail, type Role } from "@/lib/accounts";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import {
+  bootstrapAdmin,
+  bootstrapUsername,
+  LOCK_MS,
+  normalizeUsername,
+  placeholderEmail,
+  type Role,
+} from "@/lib/accounts";
 import { db } from "../client";
-import { account, session, user } from "../schema";
+import { account, lessons, lessonShares, rateLimit, session, user } from "../schema";
 import { seedSampleLessons } from "./lessons";
+
+const isLocked = (until: Date | null) => until !== null && until.getTime() > Date.now();
 
 /** Role and lock state for a signed-in user, or null if the account is gone. */
 export async function accountStatus(userId: string): Promise<{ role: Role; disabled: boolean } | null> {
   const [row] = await db
-    .select({ role: user.role, disabled: user.disabled })
+    .select({ role: user.role, lockedUntil: user.lockedUntil })
     .from(user)
     .where(eq(user.id, userId))
     .limit(1);
-  return row ?? null;
+  return row ? { role: row.role, disabled: isLocked(row.lockedUntil) } : null;
 }
 
 export type AccountRow = {
@@ -21,24 +30,24 @@ export type AccountRow = {
   username: string;
   name: string;
   role: Role;
-  disabled: boolean;
+  /** Null when not locked, or when the lock has run out. */
+  lockedUntil: Date | null;
   /** The ADMIN_USERNAME account: cannot be demoted or locked from the UI. */
   locked: boolean;
-  lastSeen: Date | null;
+  lastLoginAt: Date | null;
   createdAt: Date;
 };
 
 export async function listAccounts(): Promise<AccountRow[]> {
-  const lastSeen = sql<number | null>`(select max(${session.updatedAt}) from ${session} where ${session.userId} = ${user.id})`;
   const rows = await db
     .select({
       id: user.id,
       username: user.username,
       name: user.name,
       role: user.role,
-      disabled: user.disabled,
+      lockedUntil: user.lockedUntil,
       createdAt: user.createdAt,
-      lastSeen,
+      lastLoginAt: user.lastLoginAt,
     })
     .from(user)
     .orderBy(asc(user.createdAt));
@@ -47,7 +56,7 @@ export async function listAccounts(): Promise<AccountRow[]> {
     ...r,
     username: r.username ?? "",
     locked: r.username === boot,
-    lastSeen: r.lastSeen ? new Date(r.lastSeen) : null,
+    lockedUntil: isLocked(r.lockedUntil) ? r.lockedUntil : null,
   }));
 }
 
@@ -86,6 +95,15 @@ export async function createAccount(input: { username: string; name: string; pas
   return id;
 }
 
+/** Gives back one attempt on a rate-limit row (earlier failures stay counted). */
+export async function refundSignInAttempt(key: string) {
+  await db.update(rateLimit).set({ count: sql`${rateLimit.count} - 1` }).where(eq(rateLimit.key, key));
+}
+
+export async function recordSignIn(userId: string) {
+  await db.update(user).set({ lastLoginAt: new Date() }).where(eq(user.id, userId));
+}
+
 /** True if the password matches the account's current one. */
 export async function checkPassword(userId: string, password: string) {
   const [row] = await db
@@ -110,14 +128,22 @@ export async function setPassword(userId: string, password: string, keepSessionI
   ]);
 }
 
+/** Only admins share lessons, so demoting someone also stops sharing theirs. */
 export async function setRole(userId: string, role: Role) {
-  await db.update(user).set({ role }).where(eq(user.id, userId));
+  const theirs = db.select({ id: lessons.id }).from(lessons).where(eq(lessons.userId, userId));
+  await db.batch([
+    db.update(user).set({ role }).where(eq(user.id, userId)),
+    ...(role === "member" ? [db.delete(lessonShares).where(inArray(lessonShares.lessonId, theirs))] : []),
+  ]);
 }
 
-/** Locking keeps the account and its lessons but signs it out and blocks sign-in. */
+/** Locking signs the account out and blocks sign-in for LOCK_MS; it ends by itself. Lessons are kept. */
 export async function setDisabled(userId: string, disabled: boolean) {
   await db.batch([
-    db.update(user).set({ disabled }).where(eq(user.id, userId)),
+    db
+      .update(user)
+      .set({ lockedUntil: disabled ? new Date(Date.now() + LOCK_MS) : null })
+      .where(eq(user.id, userId)),
     ...(disabled ? [db.delete(session).where(eq(session.userId, userId))] : []),
   ]);
 }

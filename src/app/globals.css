@@ -62,6 +62,16 @@ button { cursor: pointer; }
 }
 .inp:focus { border-color: var(--b); outline: none; }
 
+/* Password field with a show/hide button (components/PasswordInput.tsx) */
+.pw { position: relative; display: block; }
+.pw .inp { padding-right: 48px; }
+.pw .inp::-ms-reveal { display: none; } /* Edge adds its own eye */
+.pw button {
+  position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px;
+  display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: var(--mute);
+}
+.pw svg { width: 20px; height: 20px; }
+
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;

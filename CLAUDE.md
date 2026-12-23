@@ -11,9 +11,9 @@ Next.js 16.5 khác nhiều so với dữ liệu huấn luyện: trước khi dù
 Chuyển bản prototype một file [Học tiếng Nhật theo bài.html](Học%20tiếng%20Nhật%20theo%20bài.html) thành web app **Next.js** chạy trên **Vercel (gói Hobby/free)** cho **người dùng cá nhân**:
 
 - Đăng nhập bằng **tên đăng nhập + mật khẩu**. Không có Google/OAuth, không có form tự đăng ký.
-- **Admin tạo tài khoản** ở trang `/admin`: tạo tài khoản (tên đăng nhập, tên hiển thị, mật khẩu, quyền), đặt lại mật khẩu, đổi quyền Thành viên ↔ Admin, khoá/mở khoá. Admin gốc khai báo trong env `ADMIN_USERNAME` + `ADMIN_PASSWORD`, tự được tạo ở lần đăng nhập đầu tiên.
+- **Admin tạo tài khoản** ở trang `/admin`: tạo tài khoản (tên đăng nhập, tên hiển thị, mật khẩu, quyền), đặt lại mật khẩu, đổi quyền Thành viên ↔ Admin, khoá/mở khoá (khoá tự hết sau 1 tiếng). Admin gốc khai báo trong env `ADMIN_USERNAME` + `ADMIN_PASSWORD`, tự được tạo ở lần đăng nhập đầu tiên.
 - Mỗi người tự đổi mật khẩu ở `/account`.
-- **Mỗi tài khoản có bài học và tiến độ riêng** (không dùng chung). Ai được vào cũng được thêm/sửa/xoá bài của chính mình.
+- **Mỗi tài khoản có bài học và tiến độ riêng**. Admin có thể **chia sẻ** từng bài của mình cho từng tài khoản theo tên đăng nhập (bảng `lesson_shares`): người nhận học với tiến độ riêng, chỉ chủ bài sửa/xoá được. Ai được vào cũng được thêm/sửa/xoá bài của chính mình.
 - **Màn chính** giữ nguyên trải nghiệm của file HTML: sidebar danh sách bài + 6 tab (Từ vựng, Flashcard, Quiz Kanji, Ngữ pháp, Quiz ngữ pháp, Luyện dịch).
 - **Màn thêm/sửa bài** dễ dùng hơn so với ô "dán JSON" hiện tại (xem mục 7).
 - Dữ liệu (bài học + tiến độ) lưu trong **SQLite** thay vì localStorage.
@@ -97,6 +97,7 @@ data/                               # SQLite local; đã nằm trong .gitignore
 Bảng (đơn vị là bài học; các bảng con lưu theo thứ tự `pos`):
 
 - `lessons`: `id`, `user_id`, `no`, `title`, `title_ja`, `level` (N5–N1), `topic`, `source`, `created_at`, `updated_at`
+- `lesson_shares`: `user_id` (người nhận), `lesson_id`
 - `vocab`: `id`, `lesson_id`, `pos`, `w`, `r`, `part_of_speech`, `m`, `hv`, `lvl`, `ex`, `exv`, `distractors_reading` (JSON), `distractors_kanji` (JSON)
 - `grammar`: `id`, `lesson_id`, `pos`, `p`, `f`, `m`, `n`, `ex`, `exv`, `cf`
 - `grammar_quiz`: `id`, `lesson_id`, `pos`, `ctx`, `q`, `options` (JSON, 4 phần tử), `answer` (index), `explain`
@@ -108,7 +109,7 @@ Bảng (đơn vị là bài học; các bảng con lưu theo thứ tự `pos`):
 - Các bảng `user`, `session`, `account`, `verification` do Better Auth sinh (`npx @better-auth/cli generate`).
 
 Quy tắc:
-- Mọi bảng dữ liệu người dùng có `user_id`; **mọi query đều lọc theo `user_id` của session**, kể cả khi app chỉ có một người dùng.
+- Mọi bảng dữ liệu người dùng có `user_id`; **mọi query đều lọc theo `user_id` của session**, kể cả khi app chỉ có một người dùng. Đọc bài và ghi tiến độ dùng `visibleTo(userId)` (bài của mình + bài được chia sẻ cho mình); sửa/xoá/chia sẻ luôn kiểm tra `lessons.user_id`. Hạ quyền admin thì ngừng chia sẻ các bài của họ.
 - Xoá bài thì cascade xuống bảng con và bảng tiến độ.
 - Đổi schema thì chạy `npm run db:generate`, commit file trong `drizzle/`, **không sửa migration đã commit**.
 - Tiến độ trước đây nằm trong localStorage (`nn-prog`, `nn-local`). Trang Settings có nút "Nhập từ trình duyệt" đọc các key này một lần và ghi vào DB.
@@ -119,13 +120,13 @@ App cá nhân nhưng có URL public, nên coi như mọi request đều có th�
 
 **Xác thực và phân quyền**
 - Chỉ đăng nhập bằng tên đăng nhập + mật khẩu (plugin `username` của Better Auth, route `/sign-in/username`). Không có OAuth.
-  - Tài khoản chỉ do admin tạo (`createAccount` trong `src/db/queries/accounts.ts`). Bảng `user` có thêm cột `role` (`admin|member`) và `disabled`. Better Auth bắt buộc có email, nên mỗi tài khoản mang email giả `<username>@users.invalid` (không bao giờ gửi mail).
+  - Tài khoản chỉ do admin tạo (`createAccount` trong `src/db/queries/accounts.ts`). Bảng `user` có thêm cột `role` (`admin|member`), `locked_until` và `last_login_at` (cột `disabled` không còn dùng). Better Auth bắt buộc có email, nên mỗi tài khoản mang email giả `<username>@users.invalid` (không bao giờ gửi mail).
   - `emailAndPassword.disableSignUp = true`; `disabledPaths` tắt sign-up, sign-in bằng email/social, đổi/quên/đặt mật khẩu, `update-user` (để không ai tự đổi username), `delete-user`, `is-username-available` và các endpoint không dùng. Giữ nguyên danh sách này khi sửa `src/lib/auth.ts`.
   - Username: `[a-z0-9_.]`, 3–30 ký tự. Mật khẩu 8–128 ký tự, hash scrypt (`hashPassword` của Better Auth). Quy tắc nằm ở `src/lib/accounts.ts` (có test).
   - Đổi mật khẩu ở `/account` phải nhập mật khẩu hiện tại và đăng xuất các phiên khác. Admin đặt lại mật khẩu thì đăng xuất mọi phiên của người đó.
-  - Rate limit lưu trong DB (bảng `rate_limit`, vì bộ nhớ serverless không dùng chung): `/sign-in/username` tối đa 5 lần mỗi 15 phút cho mỗi IP.
+  - Rate limit lưu trong DB (bảng `rate_limit`, vì bộ nhớ serverless không dùng chung): `/sign-in/username` tối đa 10 lần **sai** mỗi 15 phút cho mỗi IP (đăng nhập đúng được hoàn lại lượt trong `session.create.after`).
 - Admin gốc: env `ADMIN_USERNAME` + `ADMIN_PASSWORD` (≥ 8 ký tự). Nếu username đó chưa có trong DB, hook `hooks.before` của `/sign-in/username` tự tạo (`ensureBootstrapAdmin`). Sau đó mật khẩu nằm trong DB; đổi env không đổi mật khẩu. Admin gốc không sửa/khoá/hạ quyền được từ UI. Quên mật khẩu thì chạy `npm run user:password -- <username>`.
-- Khoá tài khoản: hook `session.create.before` từ chối đăng nhập (403), `setDisabled` xoá mọi session, và `getCurrentUser()` kiểm tra `disabled` ở **mỗi request**, nên có hiệu lực ngay. Dữ liệu của họ được giữ lại.
+- Khoá tài khoản kéo dài 1 tiếng (`LOCK_MS`, cột `locked_until`) rồi tự mở. Hook `session.create.before` từ chối đăng nhập (403), `setDisabled` xoá mọi session, và `getCurrentUser()` kiểm tra khoá ở **mỗi request**, nên có hiệu lực ngay. Dữ liệu của họ được giữ lại.
 - `requireAdmin()` trả **404** (không phải 403) cho người không phải admin, để không lộ trang tồn tại. Mọi chữ trên trang `/admin` (cả tiêu đề) nằm sau `requireAdmin()` trong Suspense, không nằm trong static shell. Server Actions ở `/admin` tự gọi `requireAdmin()`; admin không thể tự khoá hoặc hạ quyền chính mình.
 - `proxy.ts` chỉ là lớp chặn đầu tiên (kiểm tra cookie, redirect `/login`). **Mỗi** Server Component, Server Action và Route Handler đọc/ghi dữ liệu phải tự gọi `requireUser()`. Không bao giờ chỉ dựa vào proxy.
 - Không nhận `userId` từ client; luôn lấy từ session ở server.
@@ -164,7 +165,7 @@ Giữ nguyên bố cục, màu, font, chữ tiếng Việt và hành vi của b�
 ### 7.1b Trang đăng nhập: vibe "Chiếc khăn gió ấm"
 Ngoài trời trở gió, bên trong ấm áp. Trang này có bảng màu riêng, khác màn học: nền hoàng hôn màu yến mạch, đào và hồng phấn; khăn len đỏ rượu `#9e2b35`, gạch `#c8553d`, mù tạt `#e0a53b`, kem `#f4e4cc`; thẻ giấy kem `#fffaf3`; chữ nâu cacao. Tiêu đề dùng font serif Lora (có dấu tiếng Việt).
 - Chiếc khăn SVG có vân len, quàng qua đỉnh thẻ; đuôi và tua rua đung đưa nhẹ. Nền có vệt gió và vài chiếc lá bay. Mọi chi tiết trang trí đều `aria-hidden`; khi bật `prefers-reduced-motion` thì lá ẩn và không có chuyển động.
-- Form đăng nhập: tên đăng nhập + mật khẩu, ghi chú "Chưa có tài khoản? Nhờ admin tạo cho bạn." Lỗi 429 (thử quá nhiều), 403 (bị khoá), còn lại là sai thông tin.
+- Form đăng nhập: tên đăng nhập + mật khẩu, ghi chú "Chưa có tài khoản? Nhờ admin tạo cho bạn." Lỗi 429 (thử quá nhiều), 401 (sai thông tin), bị khoá (mã `ACCOUNT_LOCKED`); lỗi khác hiện mã lỗi, không báo là sai mật khẩu. Mọi ô mật khẩu dùng `PasswordInput` (có nút hiện/ẩn).
 - Có dark mode (đêm gió màu nâu, khăn vẫn ấm). Không dùng lời bài hát có bản quyền; chỉ lấy cảm hứng không khí.
 
 ### 7.2 Màn thêm/sửa bài (`/lessons/new`, `/lessons/[id]/edit`)

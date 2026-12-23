@@ -23,6 +23,10 @@ export const user = sqliteTable("user", {
   displayUsername: text("display_username"),
   /** App fields, not managed by Better Auth. */
   role: text("role", { enum: ["admin", "member"] }).notNull().default("member"),
+  /** Sign-in is refused until this time (set by an admin). */
+  lockedUntil: integer("locked_until", { mode: "timestamp_ms" }),
+  lastLoginAt: integer("last_login_at", { mode: "timestamp_ms" }),
+  /** Unused, replaced by lockedUntil. Kept so the version still live while a deploy migrates keeps working. */
   disabled: integer("disabled", { mode: "boolean" }).notNull().default(false),
   ...timestamps,
 });
@@ -104,9 +108,17 @@ export const lessons = sqliteTable(
     level: text("level", { enum: ["N5", "N4", "N3", "N2", "N1"] }).notNull().default("N3"),
     topic: text("topic").notNull().default(""),
     source: text("source").notNull().default(""),
+
     ...timestamps,
   },
   (t) => [index("lessons_user_idx").on(t.userId, t.no)],
+);
+
+/** Accounts (user_id) an admin shared a lesson with. They study it with their own progress but cannot edit it. */
+export const lessonShares = sqliteTable(
+  "lesson_shares",
+  { userId: userRef(), lessonId: lessonRef() },
+  (t) => [primaryKey({ columns: [t.userId, t.lessonId] })],
 );
 
 export const vocab = sqliteTable(

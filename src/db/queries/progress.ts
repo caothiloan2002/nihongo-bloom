@@ -2,14 +2,14 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../client";
 import { lessonProgress, lessons, translationProgress, translations, vocab, vocabProgress } from "../schema";
-import type { LessonStatus } from "./lessons";
+import { visibleTo, type LessonStatus } from "./lessons";
 
-/** True if the lesson exists and belongs to the user. Every progress write checks this first. */
-async function ownsLesson(userId: string, lessonId: string) {
+/** True if the user owns the lesson or it is shared with them. Every progress write checks this first. */
+async function canStudy(userId: string, lessonId: string) {
   const [row] = await db
     .select({ id: lessons.id })
     .from(lessons)
-    .where(and(eq(lessons.id, lessonId), eq(lessons.userId, userId)))
+    .where(and(eq(lessons.id, lessonId), visibleTo(userId)))
     .limit(1);
   return Boolean(row);
 }
@@ -36,7 +36,7 @@ async function touch(
 }
 
 export async function setLessonStatus(userId: string, lessonId: string, status: LessonStatus) {
-  if (!(await ownsLesson(userId, lessonId))) return false;
+  if (!(await canStudy(userId, lessonId))) return false;
   await touch(userId, lessonId, { status });
   return true;
 }
@@ -48,7 +48,7 @@ export async function setVocabState(
   vocabId: string,
   state: "known" | "review" | null,
 ) {
-  if (!(await ownsLesson(userId, lessonId))) return false;
+  if (!(await canStudy(userId, lessonId))) return false;
   const [word] = await db
     .select({ id: vocab.id })
     .from(vocab)
@@ -73,7 +73,7 @@ export async function setVocabState(
 
 /** Records a quiz result, keeping the best score. */
 export async function recordQuizScore(userId: string, lessonId: string, kind: "kanji" | "grammar", pct: number) {
-  if (!(await ownsLesson(userId, lessonId))) return false;
+  if (!(await canStudy(userId, lessonId))) return false;
   const col = kind === "kanji" ? lessonProgress.kanjiBest : lessonProgress.grammarBest;
   const key = kind === "kanji" ? "kanjiBest" : "grammarBest";
   await db
@@ -92,7 +92,7 @@ export async function recordQuizScore(userId: string, lessonId: string, kind: "k
 
 /** Saves the user's translation attempt and marks the sentence as checked. */
 export async function saveTranslation(userId: string, lessonId: string, translationId: string, answer: string) {
-  if (!(await ownsLesson(userId, lessonId))) return false;
+  if (!(await canStudy(userId, lessonId))) return false;
   const [row] = await db
     .select({ id: translations.id })
     .from(translations)

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** How long an admin's lock lasts. */
+export const LOCK_MS = 60 * 60 * 1000;
+
 export type Role = "admin" | "member";
 
 export const USERNAME_RE = /^[a-z0-9_.]{3,30}$/;

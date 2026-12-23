@@ -16,8 +16,8 @@ export default function LessonPage({ params }: PageProps<"/lessons/[id]">) {
 async function Lesson({ params }: Pick<PageProps<"/lessons/[id]">, "params">) {
   const user = await requireUser();
   const { id } = await params;
-  // Only returns lessons owned by this user; anything else is a 404.
+  // Only returns the user's own or shared lessons; anything else is a 404.
   const lesson = await getLesson(user.id, id);
   if (!lesson) notFound();
-  return <LessonView key={lesson.id} lesson={lesson} />;
+  return <LessonView key={lesson.id} lesson={lesson} canShare={lesson.mine && user.role === "admin"} />;
 }

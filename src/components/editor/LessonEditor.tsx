@@ -284,6 +284,8 @@ function toPreview(l: Lesson, no: string): FullLesson {
     level: l.level,
     topic: l.topic,
     source: l.source,
+    mine: true,
+    sharedWith: [],
     vocab: l.vocab.map((v, i) => ({ id: id("v", i), ...v })),
     grammar: l.grammar.map((g, i) => ({ id: id("g", i), ...g })),
     gquiz: l.gquiz.map((q, i) => ({ id: id("q", i), ...q })),

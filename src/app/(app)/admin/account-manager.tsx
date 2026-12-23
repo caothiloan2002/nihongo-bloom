@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import {
   createAccountAction,
   resetPasswordAction,
@@ -15,14 +16,15 @@ type Row = {
   username: string;
   name: string;
   role: "admin" | "member";
-  disabled: boolean;
+  lockedUntil: string | null;
   locked: boolean;
-  lastSeen: string | null;
+  lastLoginAt: string | null;
   createdAt: string;
 };
 
-const fmt = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "Chưa đăng nhập";
+// Fixed zone: Vercel renders in UTC, which would not match the browser's text.
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
 /** A random, readable starter password the admin can hand out. */
 function suggestPassword() {
@@ -64,8 +66,8 @@ export function AccountManager({ meId, rows }: { meId: string; rows: Row[] }) {
           <label>
             <span>Mật khẩu (≥ 8 ký tự)</span>
             <span className={styles.pwRow}>
-              <input
-                className="inp"
+              <PasswordInput
+                defaultShown
                 name="password"
                 required
                 minLength={8}
@@ -121,18 +123,18 @@ function AccountRow({ row, isMe, onResult }: { row: Row; isMe: boolean; onResult
   const fixed = row.locked || isMe;
 
   return (
-    <li className={`${styles.item} ${row.disabled ? styles.off : ""}`}>
+    <li className={`${styles.item} ${row.lockedUntil ? styles.off : ""}`}>
       <span className={styles.initial}>{row.name.slice(0, 1).toUpperCase()}</span>
       <span className={styles.who}>
         <b>{row.name}</b>
         <small>
-          @{row.username} · Lần cuối: {fmt(row.lastSeen)}
+          @{row.username} · {row.lastLoginAt ? `Đăng nhập gần nhất: ${fmt(row.lastLoginAt)}` : "Chưa đăng nhập"}
         </small>
       </span>
       <span className={styles.badges}>
         {row.locked && <span className="chip gy" title="Đặt bằng ADMIN_USERNAME">Admin gốc</span>}
         {isMe && <span className="chip gy">Bạn</span>}
-        {row.disabled && <span className="chip pk">Đã khoá</span>}
+        {row.lockedUntil && <span className="chip pk">Khoá đến {fmt(row.lockedUntil)}</span>}
       </span>
 
       <div className={styles.actions}>
@@ -159,7 +161,7 @@ function AccountRow({ row, isMe, onResult }: { row: Row; isMe: boolean; onResult
           </button>
         )}
         {!fixed &&
-          (row.disabled ? (
+          (row.lockedUntil ? (
             <button
               type="button"
               className="btn gh"
@@ -179,7 +181,7 @@ function AccountRow({ row, isMe, onResult }: { row: Row; isMe: boolean; onResult
                 start(async () => onResult(await setDisabledAction(row.id, true)));
               }}
             >
-              {sure ? "Bấm lần nữa để khoá" : "Khoá"}
+              {sure ? "Bấm lần nữa để khoá" : "Khoá 1 tiếng"}
             </button>
           ))}
       </div>
@@ -199,8 +201,8 @@ function AccountRow({ row, isMe, onResult }: { row: Row; isMe: boolean; onResult
             });
           }}
         >
-          <input
-            className="inp"
+          <PasswordInput
+            defaultShown
             aria-label={`Mật khẩu mới cho ${row.username}`}
             placeholder="Mật khẩu mới (≥ 8 ký tự)"
             required

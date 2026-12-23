@@ -5,7 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { username } from "better-auth/plugins";
 import { db } from "@/db/client";
-import { accountStatus, ensureBootstrapAdmin } from "@/db/queries/accounts";
+import { accountStatus, ensureBootstrapAdmin, recordSignIn, refundSignInAttempt } from "@/db/queries/accounts";
 import * as schema from "@/db/schema";
 
 function requiredEnv(name: string): string {
@@ -13,6 +13,8 @@ function requiredEnv(name: string): string {
   if (!value) throw new Error(`${name} is not set`);
   return value;
 }
+
+const SIGN_IN_PATH = "/sign-in/username";
 
 /**
  * Sign-in is username + password only. There is no self sign-up: admins create accounts
@@ -56,7 +58,7 @@ export const auth = betterAuth({
     modelName: "rateLimit",
     window: 60,
     max: 100,
-    customRules: { "/sign-in/username": { window: 15 * 60, max: 5 } },
+    customRules: { [SIGN_IN_PATH]: { window: 15 * 60, max: 10 } },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 days
@@ -68,7 +70,7 @@ export const auth = betterAuth({
   hooks: {
     // Create the first admin from env on the first sign-in attempt.
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path === "/sign-in/username") await ensureBootstrapAdmin();
+      if (ctx.path === SIGN_IN_PATH) await ensureBootstrapAdmin();
     }),
   },
   databaseHooks: {
@@ -78,8 +80,14 @@ export const auth = betterAuth({
         before: async (s) => {
           const status = await accountStatus(s.userId);
           if (!status || status.disabled) {
-            throw new APIError("FORBIDDEN", { message: "Tài khoản này đang bị khoá." });
+            // The code lets the login form tell a lock from other 403s (e.g. INVALID_ORIGIN).
+            throw new APIError("FORBIDDEN", { code: "ACCOUNT_LOCKED", message: "Tài khoản này đang bị khoá." });
           }
+        },
+        after: async (s) => {
+          await recordSignIn(s.userId).catch(() => {});
+          // The limiter counts every attempt; only failed ones should use it up.
+          if (s.ipAddress) await refundSignInAttempt(`${s.ipAddress}|${SIGN_IN_PATH}`).catch(() => {});
         },
       },
     },

@@ -3,9 +3,10 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { deleteLesson } from "@/db/queries/lessons";
+import { deleteLesson, setLessonShare } from "@/db/queries/lessons";
 import { recordQuizScore, saveTranslation, setLessonStatus, setVocabState } from "@/db/queries/progress";
-import { requireUser } from "@/lib/session";
+import { usernameSchema } from "@/lib/accounts";
+import { requireAdmin, requireUser } from "@/lib/session";
 
 // Every action: requireUser() -> validate input -> ownership-checked query.
 // They return { ok } instead of throwing so the client can show a toast.
@@ -48,6 +49,22 @@ export async function saveTranslationAction(lessonId: string, translationId: str
   if (!input.success) return { ok: false };
   const d = input.data;
   return { ok: await saveTranslation(user.id, d.lessonId, d.translationId, d.answer) };
+}
+
+/** Returns an error message, or null when done. */
+export async function setShareAction(lessonId: string, username: string, shared: boolean): Promise<string | null> {
+  const admin = await requireAdmin();
+  const input = z
+    .object({ lessonId: id, username: usernameSchema, shared: z.boolean() })
+    .safeParse({ lessonId, username, shared });
+  if (!input.success) return "Tên đăng nhập không hợp lệ.";
+  const d = input.data;
+  const result = await setLessonShare(admin.id, d.lessonId, d.username, d.shared);
+  if (result === "no_user") return `Không có tài khoản “${d.username}”.`;
+  if (result === "self") return "Bài này đã là của bạn rồi.";
+  if (result !== "ok") return "Không tìm thấy bài học.";
+  refresh();
+  return null;
 }
 
 export async function deleteLessonAction(lessonId: string): Promise<Result> {

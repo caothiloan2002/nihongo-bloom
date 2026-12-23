@@ -7,6 +7,7 @@ import {
   deleteLessonAction,
   recordQuizScoreAction,
   saveTranslationAction,
+  setShareAction,
   setStatusAction,
   setVocabStateAction,
 } from "@/app/(app)/lessons/(study)/[id]/actions";
@@ -43,16 +44,19 @@ export type VocabState = Record<string, "known" | "review">;
  * The study screen. With `preview` (used by the lesson editor) nothing is saved,
  * the URL and remembered tab are left alone, and the lesson actions are hidden.
  */
-export function LessonView({ lesson, preview = false }: { lesson: FullLesson; preview?: boolean }) {
+type Props = { lesson: FullLesson; preview?: boolean; canShare?: boolean };
+
+export function LessonView(props: Props) {
   return (
     <ToastProvider>
-      <LessonInner lesson={lesson} preview={preview} />
+      <LessonInner {...props} />
     </ToastProvider>
   );
 }
 
-function LessonInner({ lesson, preview }: { lesson: FullLesson; preview: boolean }) {
+function LessonInner({ lesson, preview = false, canShare = false }: Props) {
   const toast = useToast();
+  const [sharing, setSharing] = useState(false);
   const params = useSearchParams();
   const urlTab = params.get("tab");
   // Last-used tab from localStorage (null on the server, so hydration matches).
@@ -121,6 +125,7 @@ function LessonInner({ lesson, preview }: { lesson: FullLesson; preview: boolean
           <span className="chip">{preview && !lesson.no ? "Bài mới" : `Bài ${lesson.no}`}</span>
           <span className="chip pk">{lesson.level}</span>
           {lesson.topic && <span className="chip gy">{lesson.topic}</span>}
+          {!lesson.mine && <span className="chip gy">Được chia sẻ</span>}
         </div>
         <h1>
           {lesson.title}
@@ -150,11 +155,18 @@ function LessonInner({ lesson, preview }: { lesson: FullLesson; preview: boolean
               </option>
             ))}
           </select>
-          <Link className="btn gh" href={`/lessons/${lesson.id}/edit`}>
-            Sửa bài
-          </Link>
+          {lesson.mine && (
+            <Link className="btn gh" href={`/lessons/${lesson.id}/edit`}>
+              Sửa bài
+            </Link>
+          )}
+          {canShare && (
+            <button type="button" className="btn gh" aria-expanded={sharing} onClick={() => setSharing((v) => !v)}>
+              Chia sẻ{lesson.sharedWith.length > 0 && ` (${lesson.sharedWith.length})`}
+            </button>
+          )}
           <CopyJsonButton lesson={lesson} />
-          <DeleteButton lessonId={lesson.id} />
+          {lesson.mine && <DeleteButton lessonId={lesson.id} shared={lesson.sharedWith.length > 0} />}
           {lesson.source && (
             <small className={styles.src} lang="ja">
               {lesson.source}
@@ -162,6 +174,7 @@ function LessonInner({ lesson, preview }: { lesson: FullLesson; preview: boolean
           )}
         </div>
         )}
+        {canShare && sharing && <SharePanel lessonId={lesson.id} usernames={lesson.sharedWith} />}
       </section>
 
       <nav className={styles.tabs} role="tablist" aria-label="Phần học">
@@ -231,8 +244,53 @@ function CopyJsonButton({ lesson }: { lesson: FullLesson }) {
   );
 }
 
+function SharePanel({ lessonId, usernames }: { lessonId: string; usernames: string[] }) {
+  const toast = useToast();
+  const [username, setUsername] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  const change = (name: string, shared: boolean) =>
+    startTransition(async () => {
+      const error = await setShareAction(lessonId, name, shared).catch(() => "Chưa lưu được. Hãy thử lại.");
+      toast(error ?? (shared ? `Đã chia sẻ cho ${name}` : `Đã ngừng chia sẻ cho ${name}`));
+      if (!error && shared) setUsername("");
+    });
+
+  return (
+    <form
+      className={styles.row}
+      onSubmit={(e) => {
+        e.preventDefault();
+        change(username.trim().toLowerCase(), true);
+      }}
+    >
+      <input
+        className="inp"
+        aria-label="Tên đăng nhập của người nhận"
+        placeholder="Tên đăng nhập"
+        required
+        minLength={3}
+        maxLength={30}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        value={username}
+        onChange={(e) => setUsername(e.target.value)}
+      />
+      <button className="btn pk" disabled={pending}>
+        {pending ? "Đang lưu…" : "Chia sẻ cho người này"}
+      </button>
+      {usernames.map((u) => (
+        <button key={u} type="button" className="btn gh" disabled={pending} aria-label={`Ngừng chia sẻ cho ${u}`} onClick={() => change(u, false)}>
+          @{u} ✕
+        </button>
+      ))}
+    </form>
+  );
+}
+
 /** Two-step delete, as in the prototype. */
-function DeleteButton({ lessonId }: { lessonId: string }) {
+function DeleteButton({ lessonId, shared }: { lessonId: string; shared: boolean }) {
   const toast = useToast();
   const [sure, setSure] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -250,7 +308,7 @@ function DeleteButton({ lessonId }: { lessonId: string }) {
       }}
       onBlur={() => setSure(false)}
     >
-      {pending ? "Đang xoá…" : sure ? "Bấm lần nữa để xoá" : "Xoá bài"}
+      {pending ? "Đang xoá…" : sure ? shared ? "Bấm lần nữa để xoá, kể cả với người được chia sẻ" : "Bấm lần nữa để xoá" : "Xoá bài"}
     </button>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import styles from "../admin/admin.module.css";
 import { changePasswordAction } from "./actions";
 
@@ -12,16 +13,16 @@ export function PasswordForm() {
       <div className={styles.formGrid}>
         <label>
           <span>Mật khẩu hiện tại</span>
-          <input className="inp" name="current" type="password" required maxLength={128} autoComplete="current-password" />
+          <PasswordInput name="current" required maxLength={128} autoComplete="current-password" />
         </label>
         <span />
         <label>
           <span>Mật khẩu mới (≥ 8 ký tự)</span>
-          <input className="inp" name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" />
+          <PasswordInput name="password" required minLength={8} maxLength={128} autoComplete="new-password" />
         </label>
         <label>
           <span>Nhập lại mật khẩu mới</span>
-          <input className="inp" name="confirm" type="password" required minLength={8} maxLength={128} autoComplete="new-password" />
+          <PasswordInput name="confirm" required minLength={8} maxLength={128} autoComplete="new-password" />
         </label>
       </div>
       {state && (
