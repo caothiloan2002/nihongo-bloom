@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 const now = sql`(unixepoch() * 1000)`;
 const timestamps = {
@@ -237,4 +237,72 @@ export const lessonDrafts = sqliteTable(
     updatedAt: timestamps.updatedAt,
   },
   (t) => [index("lesson_drafts_user_idx").on(t.userId)],
+);
+
+/* ============ Listening lessons (docs/SRS-luyen-nghe.md) ============ */
+
+const listeningRef = () =>
+  text("lesson_id")
+    .notNull()
+    .references(() => listeningLessons.id, { onDelete: "cascade" });
+
+export const listeningLessons = sqliteTable(
+  "listening_lessons",
+  {
+    id: id(),
+    userId: userRef(),
+    no: integer("no").notNull(),
+    title: text("title").notNull(),
+    titleJa: text("title_ja").notNull().default(""),
+    level: text("level", { enum: ["N5", "N4", "N3", "N2", "N1"] }).notNull().default("N3"),
+    source: text("source").notNull().default(""),
+    /** YouTube video. Only the id is stored: the app never downloads audio. */
+    videoId: text("video_id").notNull(),
+    durationMs: integer("duration_ms").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("listening_lessons_user_idx").on(t.userId, t.no)],
+);
+
+export const listeningSentences = sqliteTable(
+  "listening_sentences",
+  {
+    id: id(),
+    lessonId: listeningRef(),
+    pos: integer("pos").notNull(),
+    startMs: integer("start_ms").notNull(),
+    endMs: integer("end_ms").notNull(),
+    /** With furigana: 漢字{かんじ}. */
+    script: text("script").notNull(),
+    /** Rhythm and intonation notes. */
+    cuesVi: text("cues_vi").notNull().default(""),
+    pauseFactor: real("pause_factor").notNull().default(1.2),
+  },
+  (t) => [index("listening_sentences_lesson_idx").on(t.lessonId, t.pos)],
+);
+
+/** A row means the user has heard the sentence to its end at least once. */
+export const listeningSentenceProgress = sqliteTable(
+  "listening_sentence_progress",
+  {
+    userId: userRef(),
+    sentenceId: text("sentence_id")
+      .notNull()
+      .references(() => listeningSentences.id, { onDelete: "cascade" }),
+    practisedAt: integer("practised_at", { mode: "timestamp_ms" }).notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.sentenceId] })],
+);
+
+export const listeningDrafts = sqliteTable(
+  "listening_drafts",
+  {
+    id: id(),
+    userId: userRef(),
+    /** Set when the draft edits an existing listening lesson. */
+    lessonId: text("lesson_id").references(() => listeningLessons.id, { onDelete: "cascade" }),
+    data: json<unknown>("data").notNull(),
+    updatedAt: timestamps.updatedAt,
+  },
+  (t) => [index("listening_drafts_user_idx").on(t.userId)],
 );

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { discardDraftAction, saveDraftAction, saveLessonAction } from "@/app/(app)/lessons/actions";
 import type { FullLesson } from "@/db/queries/lessons";
 import {
@@ -23,13 +23,11 @@ import { LessonView } from "../lesson/LessonView";
 import { Field } from "./parts";
 import { GrammarStep, QuizStep, TransStep } from "./SectionSteps";
 import { StartPanel, type StartMode } from "./StartPanel";
+import { SaveState, time, useAutosave } from "./useAutosave";
 import { VocabStep } from "./VocabStep";
 import styles from "./editor.module.css";
 
 type Draft = { data: EditorLesson; savedAt: string } | null;
-type DraftState = "idle" | "saving" | "saved" | "error";
-
-const time = (iso: string) => new Date(iso).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
 
 /**
  * One editor for new and existing lessons: three ways to start (AI JSON, pasted table, blank),
@@ -41,11 +39,9 @@ export function LessonEditor({ lessonId, initial, draft }: { lessonId: string | 
   const [step, setStep] = useState<StepKey>(lessonId ? "vocab" : "info");
   const [start, setStart] = useState<StartMode | null>(lessonId || draft ? null : "json");
   const [dirty, setDirty] = useState(false);
-  const [draftState, setDraftState] = useState<DraftState>("idle");
-  const [savedAt, setSavedAt] = useState<string | null>(draft?.savedAt ?? null);
   const [serverErrors, setServerErrors] = useState<string[]>([]);
   const [saving, startSaving] = useTransition();
-  const leaving = useRef(false);
+  const { draftState, savedAt, setLeaving, reset } = useAutosave(lessonId, data, dirty, saveDraftAction, draft?.savedAt ?? null);
 
   const { lesson, issues } = useMemo(() => validateEditor(data), [data]);
   const issuesBy = useMemo(() => {
@@ -65,31 +61,6 @@ export function LessonEditor({ lessonId, initial, draft }: { lessonId: string | 
     setServerErrors([]);
   }
   const patch = (p: Partial<EditorLesson>) => update((d) => ({ ...d, ...p }));
-
-  // Autosave the draft ~1 s after the last change.
-  useEffect(() => {
-    if (!dirty) return;
-    const t = setTimeout(() => {
-      setDraftState("saving");
-      saveDraftAction(lessonId, data)
-        .then((r) => {
-          setDraftState(r.ok ? "saved" : "error");
-          if (r.ok) setSavedAt(new Date().toISOString());
-        })
-        .catch(() => setDraftState("error"));
-    }, 1000);
-    return () => clearTimeout(t);
-  }, [data, dirty, lessonId]);
-
-  // Warn before closing the tab with unsaved changes.
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!leaving.current) e.preventDefault();
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
 
   function go(s: StepKey) {
     setStep(s);
@@ -113,8 +84,7 @@ export function LessonEditor({ lessonId, initial, draft }: { lessonId: string | 
     setData(initial ?? emptyLesson());
     setRestored(false);
     setDirty(false);
-    setSavedAt(null);
-    setDraftState("idle");
+    reset();
     if (!lessonId) setStart("json");
   }
 
@@ -125,9 +95,9 @@ export function LessonEditor({ lessonId, initial, draft }: { lessonId: string | 
     }
     const { lesson: input, ids } = toPayload(data);
     startSaving(async () => {
-      leaving.current = true;
+      setLeaving(true);
       const r = await saveLessonAction(lessonId, { lesson: input, ids }); // redirects on success
-      leaving.current = false;
+      setLeaving(false);
       if (r && !r.ok) {
         setServerErrors(r.errors);
         go("preview");
@@ -208,19 +178,7 @@ export function LessonEditor({ lessonId, initial, draft }: { lessonId: string | 
           )}
 
           <div className={styles.footer}>
-            <span className={`${styles.saveState} ${draftState === "error" ? styles.err : ""}`} aria-live="polite">
-              {draftState === "saving"
-                ? "Đang lưu nháp…"
-                : draftState === "error"
-                  ? "Chưa lưu được nháp (mất kết nối?)"
-                  : savedAt && dirty
-                    ? `Đã lưu nháp lúc ${time(savedAt)}`
-                    : untouched
-                      ? "Chưa có gì để lưu"
-                      : issues.length
-                        ? `Còn ${issues.length} lỗi cần sửa`
-                        : "Sẵn sàng lưu"}
-            </span>
+            <SaveState draftState={draftState} savedAt={savedAt} dirty={dirty} untouched={untouched} issues={issues.length} />
             <button type="button" className="btn gh" disabled={stepIndex === 0} onClick={() => go(STEPS[stepIndex - 1].key)}>
               ← Trước
             </button>

@@ -31,6 +31,13 @@ const ITEMS: Item[] = [
     ),
   },
   {
+    href: "/listening",
+    label: "Luyện nghe",
+    short: "Nghe",
+    active: (p) => p.startsWith("/listening"),
+    icon: <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H6a2 2 0 0 1-2-2v-4zm16 0h-3v6h1a2 2 0 0 0 2-2v-4z" />,
+  },
+  {
     href: "/lessons/new",
     label: "Thêm bài học",
     short: "Thêm bài",

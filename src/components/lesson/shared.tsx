@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useCallback, useRef, useState } from "react";
+import { createContext, use, useCallback, useRef, useState, useTransition } from "react";
 import { speak } from "@/lib/speech";
 import styles from "./lesson.module.css";
 
@@ -26,6 +26,31 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {message}
       </div>
     </ToastContext>
+  );
+}
+
+/* ---------- Two-step delete, as in the prototype ---------- */
+
+export function DeleteButton({ action, confirm = "Bấm lần nữa để xoá" }: { action: () => Promise<{ ok: boolean }>; confirm?: string }) {
+  const toast = useToast();
+  const [sure, setSure] = useState(false);
+  const [pending, startTransition] = useTransition();
+  return (
+    <button
+      type="button"
+      className={`btn gh ${sure ? styles.danger : ""}`}
+      disabled={pending}
+      onClick={() => {
+        if (!sure) return setSure(true);
+        startTransition(async () => {
+          const r = await action(); // redirects on success
+          if (!r?.ok) toast("Không xoá được bài này");
+        });
+      }}
+      onBlur={() => setSure(false)}
+    >
+      {pending ? "Đang xoá…" : sure ? confirm : "Xoá bài"}
+    </button>
   );
 }
 

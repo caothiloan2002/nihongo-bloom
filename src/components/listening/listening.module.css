@@ -1,0 +1,89 @@
+/* Listening screens. Same language as the study screen: rows with dividers, blue = selected, pink = your turn. */
+
+.page { display: grid; gap: 16px; padding-bottom: 48px; }
+
+.head { display: flex; align-items: center; gap: 14px; }
+.head h1 { margin: 0; font-size: 24px; line-height: 1.25; margin-right: auto; text-wrap: balance; }
+.head h1 span { font-size: 17px; color: var(--pd); }
+.head > div { flex: 1; }
+.head p { margin: 4px 0 0; font-size: 14px; color: var(--mute); }
+.dots { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+.mute { margin: 0; color: var(--mute); }
+
+/* ---------- List ---------- */
+.none { display: grid; justify-items: center; gap: 12px; padding: 48px 16px; color: var(--mute); }
+.none p { margin: 0; }
+.list, .rows { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; }
+.list li + li, .rows li + li { border-top: 1px solid var(--line); }
+.list a { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 12px 20px; color: inherit; text-decoration: none; }
+.list a:hover, .rows button:hover { background: color-mix(in srgb, var(--line) 40%, transparent); }
+.list a:focus-visible, .rows button:focus-visible { outline-offset: -3px; }
+.name { display: grid; flex: 1; line-height: 1.4; }
+.name [lang="ja"] { font-size: 14px; color: var(--mute); }
+.meta { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 16px; font-size: 14px; color: var(--mute); }
+
+/* ---------- Player beside its controls ---------- */
+.lesson { display: grid; gap: 16px; }
+.split { display: grid; grid-template-columns: minmax(480px, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.stage { position: sticky; top: 76px; display: grid; gap: 8px; }
+.video { width: 100%; min-width: 200px; aspect-ratio: 16 / 9; background: var(--line); }
+/* The API's iframe carries fixed width/height attributes that would distort it. */
+.video iframe { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; }
+.failed { display: grid; justify-items: start; align-content: center; gap: 12px; aspect-ratio: 16 / 9; padding: 20px; background: var(--bad5); color: var(--bad); border-radius: 18px; }
+.failed p { margin: 0; }
+.position { margin: 0; font-size: 14px; color: var(--mute); }
+.position b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.panel { display: grid; gap: 16px; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; }
+.now { display: flex; align-items: center; justify-content: space-between; }
+.now h2 { margin: 0; font-size: 18px; }
+.arrow { width: 44px; height: 44px; border: 0; border-radius: 14px; background: none; color: var(--bd); font-size: 26px; line-height: 1; }
+.arrow:hover:not(:disabled) { background: var(--b5); }
+.arrow:disabled { opacity: 0.3; cursor: default; }
+.script { display: grid; align-content: center; gap: 8px; min-height: 80px; text-align: center; }
+.script p { margin: 0; }
+.script [lang="ja"] { font-size: 22px; line-height: 2; }
+.script .cues { font-size: 15px; color: var(--mute); white-space: pre-line; }
+.turn { min-height: 60px; }
+.countdown { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 8px 8px 16px; line-height: 1.3; border-radius: 16px; background: var(--p5); }
+.countdown b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.countdown :global(.btn) { flex: none; background: var(--card); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.buttons > * { flex: 1 1 200px; }
+.options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.speeds { display: flex; padding: 3px; border: 1px solid var(--edge); border-radius: 14px; }
+.speeds button { min-width: 56px; min-height: 40px; border: 0; border-radius: 11px; background: none; color: var(--mute); font-weight: 700; }
+.speeds button[aria-pressed="true"] { background: var(--b); color: #05263b; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: 1 1 200px; cursor: pointer; }
+.check input { width: 22px; height: 22px; accent-color: var(--bd); flex: none; }
+
+.rows button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 8px 20px; border: 0; background: none; text-align: left; }
+.rows button[aria-current] { background: var(--b5); color: var(--bd); }
+.rows span { font-size: 14px; color: var(--mute); }
+.rows .done { margin-left: auto; color: var(--bd); font-weight: 700; }
+
+/* ---------- Editor ---------- */
+.column { display: grid; gap: 14px; }
+.guide { margin: 0; padding-left: 22px; }
+.guide a { color: var(--bd); font-weight: 700; }
+.error { margin: 0; color: var(--bad); font-size: 14px; grid-column: 1 / -1; }
+.rangeRow { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.rangeRow label { width: 120px; }
+.rangeRow button { flex: 1 1 160px; }
+.sentence { background: var(--card); }
+.sentence summary { min-height: 40px; display: list-item; align-content: center; cursor: pointer; color: var(--mute); font-weight: 700; font-size: 14px; }
+.times { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.time { display: flex; align-items: center; }
+.time > :first-child { width: 104px; }
+.time output { min-width: 60px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .stage { top: 60px; z-index: 6; margin: 0 -16px; background: var(--bg); }
+  .position { padding: 0 16px 6px; }
+  /* The player keeps the top of the screen; two more sticky bars would leave no room to type. */
+  .stepper.stepper, .footer.footer { position: static; }
+  .length { display: none; }
+  .meta { display: grid; justify-items: end; gap: 0; text-align: right; }
+  .list a { padding: 12px 14px; }
+}

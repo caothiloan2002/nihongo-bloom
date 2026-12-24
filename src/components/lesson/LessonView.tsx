@@ -18,7 +18,7 @@ import { FlashcardTab } from "./FlashcardTab";
 import { GrammarQuizTab } from "./GrammarQuizTab";
 import { GrammarTab } from "./GrammarTab";
 import { KanjiQuizTab } from "./KanjiQuizTab";
-import { Progress, ToastProvider, useToast } from "./shared";
+import { DeleteButton, Progress, ToastProvider, useToast } from "./shared";
 import { TranslateTab } from "./TranslateTab";
 import { VocabTab } from "./VocabTab";
 import styles from "./lesson.module.css";
@@ -238,7 +238,12 @@ function LessonInner({ lesson, preview = false, canShare = false }: Props) {
                 {main}
               </div>
               <CopyJsonButton lesson={lesson} />
-              {lesson.mine && <DeleteButton lessonId={lesson.id} shared={lesson.sharedWith.length > 0} />}
+              {lesson.mine && (
+                <DeleteButton
+                  action={() => deleteLessonAction(lesson.id)}
+                  confirm={lesson.sharedWith.length ? "Bấm lần nữa để xoá, kể cả với người được chia sẻ" : undefined}
+                />
+              )}
             </Menu>
           </div>
         )}
@@ -386,29 +391,5 @@ function SharePanel({ lesson, onClose }: { lesson: FullLesson; onClose: () => vo
         </ul>
       )}
     </section>
-  );
-}
-
-/** Two-step delete, as in the prototype. */
-function DeleteButton({ lessonId, shared }: { lessonId: string; shared: boolean }) {
-  const toast = useToast();
-  const [sure, setSure] = useState(false);
-  const [pending, startTransition] = useTransition();
-  return (
-    <button
-      type="button"
-      className={`btn gh ${sure ? styles.danger : ""}`}
-      disabled={pending}
-      onClick={() => {
-        if (!sure) return setSure(true);
-        startTransition(async () => {
-          const r = await deleteLessonAction(lessonId); // redirects on success
-          if (!r?.ok) toast("Không xoá được bài này");
-        });
-      }}
-      onBlur={() => setSure(false)}
-    >
-      {pending ? "Đang xoá…" : sure ? shared ? "Bấm lần nữa để xoá, kể cả với người được chia sẻ" : "Bấm lần nữa để xoá" : "Xoá bài"}
-    </button>
   );
 }

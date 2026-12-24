@@ -21,6 +21,8 @@ Chuyển bản prototype một file [Học tiếng Nhật theo bài.html](Học%
 
 File HTML gốc là **nguồn tham chiếu về giao diện, dữ liệu mẫu và hành vi**. Không xoá nó; khi port, đối chiếu từng tab với file này.
 
+Mục **Luyện nghe** (nghe, shadowing, kể lại có AI góp ý) đang làm theo từng mốc, được đặc tả ở [docs/SRS-luyen-nghe.md](docs/SRS-luyen-nghe.md). Đọc file đó trước khi làm bất kỳ phần nào của chức năng này.
+
 ## 2. Ràng buộc quan trọng: SQLite trên Vercel
 
 Vercel Functions **không có ổ đĩa lưu bền**: file ghi vào disk sẽ mất sau mỗi lần function khởi động lại. Vì vậy:
@@ -63,13 +65,15 @@ src/
     (app)/lessons/(editor)/new/page.tsx    # Màn thêm bài (mục 7.2)
     (app)/lessons/(editor)/[id]/edit/page.tsx
     (app)/lessons/actions.ts               # Lưu bài, lưu/bỏ nháp
+    (app)/listening/                # Luyện nghe: danh sách, [id] (màn học), new, [id]/edit, actions.ts
     (app)/admin/                    # Quản lý tài khoản (chỉ admin; người khác nhận 404)
     (app)/account/                  # Đổi mật khẩu của chính mình
     (app)/settings/page.tsx         # Sao lưu/khôi phục
     api/auth/[...all]/route.ts      # Handler của Better Auth
   components/
     lesson/                         # LessonView (đầu bài + tab), Sidebar, Quiz, mỗi tab một file *Tab.tsx
-    editor/                         # Các bước của màn thêm bài
+    editor/                         # Các bước của màn thêm bài; useAutosave (tự lưu nháp) dùng chung với màn soạn bài nghe
+    listening/                      # YouTubePlayer (phát từng câu), ShadowView (màn học), ListeningEditor, ListeningList
     Menu.tsx, Cells.tsx              # Dùng chung: menu thả xuống, ô tập viết kanji
     Furigana.tsx                    # Render "漢字{かんじ}" và "[[...]]" thành <ruby>/<mark> bằng React (không dùng HTML string)
   db/
@@ -82,6 +86,8 @@ src/
     session.ts                      # requireUser(): lấy session, redirect /login nếu thiếu
     lesson-schema.ts                # Zod schema cho bài học (nguồn chuẩn duy nhất của định dạng JSON)
     import/                         # Parser: JSON, TSV/CSV
+    listening-schema.ts             # Zod schema của bài nghe và bản nháp
+    listening.ts                    # Đọc link YouTube, bản chép lời, tính mốc giờ (hàm thuần, có test)
   proxy.ts                          # Chặn sớm route chưa đăng nhập (chỉ là lớp 1, xem mục 6)
 drizzle/                            # File migration sinh ra; commit vào git
 scripts/seed.ts                     # Thêm lại bài mẫu cho một tài khoản (theo username)
@@ -106,6 +112,7 @@ Bảng (đơn vị là bài học; các bảng con lưu theo thứ tự `pos`):
 - `vocab_progress`: `user_id`, `vocab_id`, `state` (`known|review`), `updated_at`
 - `translation_progress`: `user_id`, `translation_id`, `answer`, `checked_at`
 - `lesson_drafts`: `user_id`, `id`, `data` (JSON), `updated_at`; bản nháp tự lưu của màn thêm bài
+- `listening_lessons`, `listening_sentences` (mốc `start_ms`/`end_ms` trên video YouTube), `listening_sentence_progress` (có dòng = đã nghe hết câu), `listening_drafts`. Các bảng còn lại của SRS thêm khi làm tới mốc đó.
 - Các bảng `user`, `session`, `account`, `verification` do Better Auth sinh (`npx @better-auth/cli generate`).
 
 Quy tắc:
@@ -180,6 +187,14 @@ Ngoài trời trở gió, bên trong ấm áp. Trang này có bảng màu riêng
 - Chiếc khăn SVG có vân len, quàng qua đỉnh thẻ; đuôi và tua rua đung đưa nhẹ. Nền có vệt gió và vài chiếc lá bay. Mọi chi tiết trang trí đều `aria-hidden`; khi bật `prefers-reduced-motion` thì lá ẩn và không có chuyển động.
 - Form đăng nhập: tên đăng nhập + mật khẩu, ghi chú "Chưa có tài khoản? Nhờ admin tạo cho bạn." Lỗi 429 (thử quá nhiều), 401 (sai thông tin), bị khoá (mã `ACCOUNT_LOCKED`); lỗi khác hiện mã lỗi, không báo là sai mật khẩu. Mọi ô mật khẩu dùng `PasswordInput` (có nút hiện/ẩn).
 - Có dark mode (đêm gió màu nâu, khăn vẫn ấm). Không dùng lời bài hát có bản quyền; chỉ lấy cảm hứng không khí.
+
+### 7.1c Luyện nghe
+Chi tiết ở [docs/SRS-luyen-nghe.md](docs/SRS-luyen-nghe.md) mục 3–5. Những điều dễ làm hỏng khi sửa:
+- Chỉ phát bằng YouTube IFrame Player, không tải tiếng về. Điều khoản YouTube: player luôn hiện, ≥ 200×200px, **không gì được che lên** (đếm ngược và lời thoại nằm ngoài khung), dừng khi tab bị ẩn.
+- Điểm dừng dựa vào `getCurrentTime()` của player, không dựa vào đồng hồ. Gọi `unloadModule("captions")` **mỗi lần** player chuyển sang đang phát, vì YouTube tự bật lại phụ đề.
+- `seekTo` khi player không ở trạng thái tạm dừng sẽ tự phát, nên `cue()` chờ player dừng hẳn rồi mới tua.
+- Lần phát đầu phải từ một cú bấm thật; test bằng script cần Chrome có cửa sổ và sự kiện chuột thật. Trình duyệt trong VS Code chỉ hiện khung đen.
+- Không đưa lời thoại của sách vào git, tài liệu hay dữ liệu test.
 
 ### 7.2 Màn thêm/sửa bài (`/lessons/new`, `/lessons/[id]/edit`)
 Thay ô dán JSON bằng trình soạn thảo theo bước. Đây là các pattern rút ra từ màn nhập của Anki và Quizlet: tự đoán định dạng nhưng cho người dùng sửa lại, xem trước **toàn bộ** các dòng trước khi lưu, và chỉ ra dòng nào lỗi.
@@ -256,3 +271,4 @@ npm run db:studio               # xem dữ liệu
 5. ✅ Màn thêm/sửa bài: 3 cách nhập (JSON từ AI + prompt mẫu ở `src/lib/ai-prompt.ts`, bảng TSV/CSV, soạn tay), stepper, nháp tự lưu, xem trước. Sửa bài giữ ID dòng cũ nên không mất tiến độ (`updateLesson`).
 6. Settings: sao lưu/khôi phục JSON, nhập tiến độ từ localStorage.
 7. Security headers, `/security-review`, deploy Vercel + Turso, kiểm tra trên điện thoại.
+8. Luyện nghe theo [docs/SRS-luyen-nghe.md](docs/SRS-luyen-nghe.md): ✅ M1 soạn và nghe (chưa thử trên iPhone/Android). Còn M2 (trước khi nghe, chia sẻ), M3 (ghi âm); M4 chờ chọn gói AI vì S2 chưa đạt.

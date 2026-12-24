@@ -129,6 +129,21 @@ export async function createLesson(userId: string, input: LessonInput): Promise<
 
 export type RowIds = { vocab: (string | null)[]; grammar: (string | null)[]; gquiz: (string | null)[]; trans: (string | null)[] };
 
+/** Matches submitted row ids to a lesson's rows. Only ids that really are its rows are trusted; anything else becomes a new row. */
+export function keepRowIds(existing: { id: string }[], given: (string | null)[], count: number) {
+  const known = new Set(existing.map((r) => r.id));
+  const used = new Set<string>();
+  const rows = Array.from({ length: count }, (_, i) => {
+    const id = given[i];
+    if (id && known.has(id) && !used.has(id)) {
+      used.add(id);
+      return { id, isNew: false };
+    }
+    return { id: crypto.randomUUID(), isNew: true };
+  });
+  return { rows, removed: [...known].filter((id) => !used.has(id)) };
+}
+
 /**
  * Replaces a lesson's content. Rows whose id (from `ids`, same order as the lesson's arrays)
  * already belongs to this lesson are updated in place, so the user's progress on them is kept;
@@ -151,24 +166,10 @@ export async function updateLesson(userId: string, lessonId: string, input: Less
     db.select({ id: translations.id }).from(translations).where(eq(translations.lessonId, lessonId)),
   ]);
 
-  // Only ids that really are rows of this lesson are trusted; anything else becomes a new row.
-  const resolve = (existing: { id: string }[], given: (string | null)[], count: number) => {
-    const known = new Set(existing.map((r) => r.id));
-    const used = new Set<string>();
-    const out = Array.from({ length: count }, (_, i) => {
-      const id = given[i];
-      if (id && known.has(id) && !used.has(id)) {
-        used.add(id);
-        return { id, isNew: false };
-      }
-      return { id: crypto.randomUUID(), isNew: true };
-    });
-    return { rows: out, removed: [...known].filter((id) => !used.has(id)) };
-  };
-  const rv = resolve(ev, ids.vocab, lesson.vocab.length);
-  const rg = resolve(eg, ids.grammar, lesson.grammar.length);
-  const rq = resolve(eq_, ids.gquiz, lesson.gquiz.length);
-  const rt = resolve(et, ids.trans, lesson.trans.length);
+  const rv = keepRowIds(ev, ids.vocab, lesson.vocab.length);
+  const rg = keepRowIds(eg, ids.grammar, lesson.grammar.length);
+  const rq = keepRowIds(eq_, ids.gquiz, lesson.gquiz.length);
+  const rt = keepRowIds(et, ids.trans, lesson.trans.length);
 
   const queries = [
     db
