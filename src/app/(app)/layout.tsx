@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Logo } from "@/components/Logo";
 import { requireUser } from "@/lib/session";
 import { AppNav, AppNavPlaceholder } from "./app-nav";
 import { UserMenu } from "./user-menu";
@@ -10,8 +11,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <>
       <header className={styles.top}>
         <Link href="/" className={styles.logo}>
-          <i className="cell" aria-hidden="true">日</i>
-          Học tiếng Nhật theo bài
+          <Logo />
         </Link>
         {/* The session is read at request time, so it streams in behind this boundary. */}
         <Suspense fallback={<span className={styles.avatarSkeleton} aria-hidden="true" />}>

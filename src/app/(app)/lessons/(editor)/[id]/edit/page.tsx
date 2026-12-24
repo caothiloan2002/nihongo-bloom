@@ -7,7 +7,7 @@ import { fromLesson } from "@/lib/editor-model";
 import { requireUser } from "@/lib/session";
 import styles from "../../../../app.module.css";
 
-export const metadata = { title: "Sửa bài học · Học tiếng Nhật theo bài" };
+export const metadata = { title: "Sửa bài học" };
 
 export default function EditLessonPage({ params }: PageProps<"/lessons/[id]/edit">) {
   return (

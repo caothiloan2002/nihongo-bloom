@@ -4,7 +4,7 @@ import { getDraft } from "@/db/queries/drafts";
 import { requireUser } from "@/lib/session";
 import styles from "../../../app.module.css";
 
-export const metadata = { title: "Thêm bài học · Học tiếng Nhật theo bài" };
+export const metadata = { title: "Thêm bài học" };
 
 export default function NewLessonPage() {
   return (

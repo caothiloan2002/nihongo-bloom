@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/session";
 import styles from "../admin/admin.module.css";
 import { PasswordForm } from "./password-form";
 
-export const metadata = { title: "Tài khoản · Học tiếng Nhật theo bài" };
+export const metadata = { title: "Tài khoản" };
 
 export default function AccountPage() {
   return (

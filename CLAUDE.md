@@ -155,7 +155,8 @@ App cá nhân nhưng có URL public, nên coi như mọi request đều có th�
 Màu, font, chữ tiếng Việt và hành vi lấy từ bản HTML; bố cục và hình khối theo bản thiết kế lại 12/2026:
 
 **Ngôn ngữ hình ảnh** (giữ nhất quán khi thêm màn mới)
-- Dấu ấn riêng là **ô vở tập viết kanji** (`.cell` trong `globals.css`, `Cells.tsx` cho cả từ): logo, chữ đầu của bài, mặt trước flashcard, câu hỏi quiz, số thứ tự.
+- Dấu ấn riêng là **ô vở tập viết kanji** (`.cell` trong `globals.css`, `Cells.tsx` cho cả từ): chữ đầu của bài, mặt trước flashcard, câu hỏi quiz, số thứ tự.
+- Tên web là **Nihongo Bloom**. Logo (`src/components/Logo.tsx`): hoa anh đào có chữ 日 ở giữa, nở ra từ ô vở; nụ hoa trên chữ i, hai chữ o là hai bông hoa. Màu lấy từ biến CSS nên trang đăng nhập tự đổi sang màu len. Cùng hình với `src/app/icon.svg`; sửa logo thì vẽ lại `favicon.ico` (16/32/48) và `apple-icon.png` (180). Tiêu đề trang chỉ ghi tên ngắn, layout gốc tự thêm "· Nihongo Bloom".
 - Màu có nghĩa: **xanh** = đang chọn, nút chính, đã thuộc; **hồng** = cách đọc (furigana), cần ôn lại. Không dùng gradient trang trí, không đổi màu xen kẽ cho vui.
 - Danh sách là các **dòng có đường kẻ**, không lồng thẻ trong thẻ, không viền màu bên trái. Không có đoạn chữ giải thích cách dùng ở đầu mỗi tab.
 - Tương phản chữ ≥ 4.5:1 (cả placeholder), furigana ≥ 12px, vùng bấm ≥ 40px.

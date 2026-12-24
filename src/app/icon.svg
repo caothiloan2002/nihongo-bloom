@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <path id="p" d="M0-3C-5-6-10.5-12-10.5-19C-10.5-24-7-27.5-3.5-27.5L0-23.5 3.5-27.5C7-27.5 10.5-24 10.5-19C10.5-12 5-6 0-3Z"/>
+    <g id="f">
+      <use href="#p"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/>
+    </g>
+  </defs>
+  <rect x="2" y="12" width="50" height="50" rx="9" fill="#fff" stroke="#f472b6" stroke-width="3.5"/>
+  <g transform="translate(35 31)">
+    <use href="#f" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <use href="#f" fill="#f472b6"/>
+    <path d="M-6.5-9h13V9h-13zM-6.5 0h13" fill="#fff" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/>
+  </g>
+</svg>

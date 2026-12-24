@@ -13,8 +13,8 @@ const rounded = M_PLUS_Rounded_1c({
 const notoJp = Noto_Sans_JP({ subsets: ["latin"], variable: "--font-noto-jp", preload: false });
 
 export const metadata: Metadata = {
-  title: "Học tiếng Nhật theo bài",
-  description: "Từ vựng · Kanji · Ngữ pháp · Luyện dịch",
+  title: { default: "Nihongo Bloom", template: "%s · Nihongo Bloom" },
+  description: "Học tiếng Nhật theo bài: từ vựng · Kanji · Ngữ pháp · Luyện dịch",
   robots: { index: false, follow: false },
 };
 
