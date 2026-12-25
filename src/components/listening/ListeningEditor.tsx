@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { discardListeningDraftAction, saveListeningAction, saveListeningDraftAction } from "@/app/(app)/listening/actions";
 import type { FullListening } from "@/db/queries/listening";
-import { formatTime, parseTime, parseTranscript, parseVideoId, setTimes, splitSentence } from "@/lib/listening";
+import { formatTime, parseTime, parseTranscript, parseVideoId, setTimes, splitSentence, tidyTranscript } from "@/lib/listening";
 import { listeningLessonSchema, MAX_SENTENCES, type EditorListening, type EditorSentence } from "@/lib/listening-schema";
 import { LEVELS } from "@/lib/lesson-schema";
 import ed from "../editor/editor.module.css";
@@ -234,22 +234,25 @@ function VideoStep({
   const [to, setTo] = useState("");
   const [error, setError] = useState("");
   const [sure, setSure] = useState(false);
+  const [tidy, setTidy] = useState(true);
+  const pasted = useRef(false);
   const videoId = parseVideoId(data.link);
   const badLink = data.link.trim() !== "" && !videoId;
 
-  function split() {
+  function split(text: string) {
     const start = from.trim() ? parseTime(from) : 0;
     const end = to.trim() ? parseTime(to) : Infinity;
     if (start === null || end === null || start >= end) return setError("Khoảng thời gian chưa đúng. Hãy gõ dạng 0:05 và 1:00.");
     const { segments, badLines } = parseTranscript(text, data.durationMs);
-    const picked = segments.filter((s) => s.startMs >= start && s.startMs < end);
+    const inRange = segments.filter((s) => s.startMs >= start && s.startMs < end).map((s) => ({ ...s, endMs: Math.min(s.endMs, end) }));
+    const { segments: picked, dropped } = tidy ? tidyTranscript(inRange) : { segments: inRange, dropped: [] };
     if (!picked.length) return setError("Không thấy câu nào có mốc giờ. Bản chép lời phải có mốc dạng 0:05 ở mỗi đoạn.");
     if (picked.length > MAX_SENTENCES)
-      return setError(`Có ${picked.length} đoạn, nhiều hơn ${MAX_SENTENCES} câu của một bài. Hãy giới hạn khoảng thời gian ở trên.`);
+      return setError(`Có ${picked.length} đoạn, nhiều hơn ${MAX_SENTENCES} câu của một bài. Hãy giới hạn khoảng thời gian.`);
     if (data.sentences.length && !sure) return setSure(true);
     onSentences(
-      picked.map((s) => newSentence({ ...s, endMs: Math.min(s.endMs, end) })),
-      `Đã lấy ${picked.length} câu.${badLines.length ? ` Không hiểu dòng ${badLines.join(", ")} trong bản chép lời.` : ""}`,
+      picked.map((s) => newSentence(s)),
+      `Đã lấy ${picked.length} câu.${dropped.length ? ` Đã bỏ câu hỏi và đoạn đọc lại ở ${dropped.map((d) => `${formatTime(d.startMs, false)}–${formatTime(d.endMs, false)}`).join(", ")}.` : ""}${badLines.length ? ` Không hiểu dòng ${badLines.join(", ")} trong bản chép lời.` : ""}`,
     );
   }
 
@@ -293,7 +296,7 @@ function VideoStep({
             , bấm &quot;…thêm&quot; ở phần mô tả rồi bấm &quot;Hiện bản chép lời&quot;.
           </li>
           <li>Bôi đen toàn bộ chữ trong khung bản chép lời, cả mốc giờ, rồi copy.</li>
-          <li>Dán vào ô dưới đây.</li>
+          <li>Dán vào ô dưới đây. App tự chia thành câu.</li>
         </ol>
         <textarea
           className={`inp ${ed.big}`}
@@ -301,12 +304,22 @@ function VideoStep({
           lang="ja"
           value={text}
           placeholder={"0:05\nこんにちは。\n0:08\nお元気ですか。"}
+          onPaste={() => {
+            pasted.current = true;
+          }}
           onChange={(e) => {
             setText(e.target.value);
             setError("");
             setSure(false);
+            // A paste needs no further click, unless it would replace sentences or the video is still missing.
+            if (pasted.current && videoId && !data.sentences.length) split(e.target.value);
+            pasted.current = false;
           }}
         />
+        <label className={styles.check}>
+          <input type="checkbox" checked={tidy} onChange={(e) => setTidy(e.target.checked)} />
+          Tự ghép thành câu, bỏ khoảng trắng thừa, câu hỏi và đoạn đọc lại
+        </label>
         <div className={styles.rangeRow}>
           <label className={ed.field}>
             <span>Chỉ lấy từ phút</span>
@@ -316,7 +329,7 @@ function VideoStep({
             <span>đến phút</span>
             <input className="inp" value={to} maxLength={8} placeholder="Hết video" onChange={(e) => setTo(e.target.value)} />
           </label>
-          <button type="button" className="btn" disabled={!text.trim()} onClick={split} onBlur={() => setSure(false)}>
+          <button type="button" className="btn" disabled={!text.trim()} onClick={() => split(text)} onBlur={() => setSure(false)}>
             {sure ? `Bấm lần nữa để thay ${data.sentences.length} câu đang có` : "Tách thành câu"}
           </button>
         </div>
@@ -364,7 +377,7 @@ function SentenceStep({
           <span>{note}</span>
         </p>
       )}
-      <p className={ed.hint}>Phụ đề tự động hay sai chữ và không ngắt theo câu. Hãy nghe và sửa lại.</p>
+      <p className={ed.hint}>Phụ đề tự động có thể sai chữ, và mốc giờ giữa đoạn là ước lượng. Hãy nghe thử và chỉnh câu nào bị lệch.</p>
       <SyntaxHint />
 
       {list.map((s, i) => {
@@ -470,7 +483,7 @@ function Preview({
   serverErrors,
   onGo,
 }: {
-  valid: (Omit<FullListening, "id" | "no" | "sentences"> & { no?: number; sentences: Omit<FullListening["sentences"][number], "id" | "practised">[] }) | null;
+  valid: (Omit<FullListening, "id" | "no" | "mine" | "author" | "sentences"> & { no?: number; sentences: Omit<FullListening["sentences"][number], "id" | "practised">[] }) | null;
   issues: Issue[];
   serverErrors: string[];
   onGo: (s: Step) => void;
@@ -501,11 +514,11 @@ function Preview({
   return (
     <>
       <p className={ed.banner}>
-        <span>Đây là bài nghe sẽ hiện ra sau khi lưu. Bạn có thể nghe thử từng câu; tiến độ khi xem trước không được lưu.</span>
+        <span>Đây là bài nghe sẽ hiện ra với mọi tài khoản sau khi lưu. Bạn có thể nghe thử từng câu; tiến độ khi xem trước không được lưu.</span>
       </p>
       <ShadowView
         preview
-        lesson={{ ...valid, id: "preview", no: valid.no ?? 0, sentences: valid.sentences.map((s, i) => ({ ...s, id: String(i), practised: false })) }}
+        lesson={{ ...valid, id: "preview", mine: true, author: "", no: valid.no ?? 0, sentences: valid.sentences.map((s, i) => ({ ...s, id: String(i), practised: false })) }}
       />
     </>
   );

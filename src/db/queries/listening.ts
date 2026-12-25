@@ -2,14 +2,15 @@ import "server-only";
 import { and, asc, count, desc, eq, inArray, isNull, max } from "drizzle-orm";
 import { editorListeningSchema, type EditorListening, type Listening } from "@/lib/listening-schema";
 import { db } from "../client";
-import { listeningDrafts, listeningLessons, listeningSentenceProgress, listeningSentences } from "../schema";
+import { listeningDrafts, listeningLessons, listeningSentenceProgress, listeningSentences, user } from "../schema";
 import { keepRowIds } from "./lessons";
 
+// Every account may study every listening lesson, each with its own progress. Changing one needs ownership: mine().
 const mine = (userId: string, lessonId: string) => and(eq(listeningLessons.id, lessonId), eq(listeningLessons.userId, userId));
 
-/** The user's listening lessons, with how many sentences they have practised in each. */
+/** All listening lessons, with how many sentences they have practised in each. */
 export async function listListening(userId: string) {
-  return db
+  const rows = await db
     .select({
       id: listeningLessons.id,
       no: listeningLessons.no,
@@ -17,25 +18,33 @@ export async function listListening(userId: string) {
       titleJa: listeningLessons.titleJa,
       level: listeningLessons.level,
       durationMs: listeningLessons.durationMs,
+      ownerId: listeningLessons.userId,
+      author: user.name,
       sentences: count(listeningSentences.id),
       practised: count(listeningSentenceProgress.sentenceId),
     })
     .from(listeningLessons)
+    .innerJoin(user, eq(user.id, listeningLessons.userId))
     .leftJoin(listeningSentences, eq(listeningSentences.lessonId, listeningLessons.id))
     .leftJoin(
       listeningSentenceProgress,
       and(eq(listeningSentenceProgress.sentenceId, listeningSentences.id), eq(listeningSentenceProgress.userId, userId)),
     )
-    .where(eq(listeningLessons.userId, userId))
     .groupBy(listeningLessons.id)
     .orderBy(asc(listeningLessons.no), asc(listeningLessons.createdAt));
+  return rows.map(({ ownerId, ...r }) => ({ ...r, mine: ownerId === userId }));
 }
 export type ListeningRow = Awaited<ReturnType<typeof listListening>>[number];
 
-/** A listening lesson with its sentences and the user's progress, or null if it is not theirs. */
+/** A listening lesson with its sentences and the user's own progress, or null if there is no such lesson. */
 export async function getListening(userId: string, lessonId: string) {
-  const [[lesson], sentences] = await db.batch([
-    db.select().from(listeningLessons).where(mine(userId, lessonId)).limit(1),
+  const [[found], sentences] = await db.batch([
+    db
+      .select({ lesson: listeningLessons, author: user.name })
+      .from(listeningLessons)
+      .innerJoin(user, eq(user.id, listeningLessons.userId))
+      .where(eq(listeningLessons.id, lessonId))
+      .limit(1),
     db
       .select({
         id: listeningSentences.id,
@@ -54,9 +63,13 @@ export async function getListening(userId: string, lessonId: string) {
       .where(eq(listeningSentences.lessonId, lessonId))
       .orderBy(asc(listeningSentences.pos)),
   ]);
-  if (!lesson) return null;
+  if (!found) return null;
+  const { lesson, author } = found;
   return {
     id: lesson.id,
+    /** Only its author may edit or delete it. */
+    mine: lesson.userId === userId,
+    author,
     no: lesson.no,
     title: lesson.title,
     titleJa: lesson.titleJa,
@@ -75,7 +88,8 @@ export async function createListening(userId: string, input: Listening): Promise
   const id = crypto.randomUUID();
   let number = no;
   if (number == null) {
-    const [row] = await db.select({ last: max(listeningLessons.no) }).from(listeningLessons).where(eq(listeningLessons.userId, userId));
+    // Numbered across all authors, as everyone sees one common list.
+    const [row] = await db.select({ last: max(listeningLessons.no) }).from(listeningLessons);
     number = (row?.last ?? 0) + 1;
   }
   await db.batch([
@@ -114,13 +128,12 @@ export async function deleteListening(userId: string, lessonId: string): Promise
   return gone.length > 0;
 }
 
-/** Records that the user heard a sentence to its end. False when it is not a sentence of a lesson they may study. */
+/** Records that the user heard a sentence to its end. False when it is not a sentence of that lesson. */
 export async function markSentencePractised(userId: string, lessonId: string, sentenceId: string): Promise<boolean> {
   const [ok] = await db
     .select({ id: listeningSentences.id })
     .from(listeningSentences)
-    .innerJoin(listeningLessons, eq(listeningLessons.id, listeningSentences.lessonId))
-    .where(and(eq(listeningSentences.id, sentenceId), mine(userId, lessonId)))
+    .where(and(eq(listeningSentences.id, sentenceId), eq(listeningSentences.lessonId, lessonId)))
     .limit(1);
   if (!ok) return false;
   await db.insert(listeningSentenceProgress).values({ userId, sentenceId }).onConflictDoNothing();

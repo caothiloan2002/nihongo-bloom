@@ -13,7 +13,7 @@ Chuyển bản prototype một file [Học tiếng Nhật theo bài.html](Học%
 - Đăng nhập bằng **tên đăng nhập + mật khẩu**. Không có Google/OAuth, không có form tự đăng ký.
 - **Admin tạo tài khoản** ở trang `/admin`: tạo tài khoản (tên đăng nhập, tên hiển thị, mật khẩu, quyền), đặt lại mật khẩu, đổi quyền Thành viên ↔ Admin, khoá/mở khoá (khoá tự hết sau 1 tiếng). Admin gốc khai báo trong env `ADMIN_USERNAME` + `ADMIN_PASSWORD`, tự được tạo ở lần đăng nhập đầu tiên.
 - Mỗi người tự đổi mật khẩu ở `/account`.
-- **Mỗi tài khoản có bài học và tiến độ riêng**. Admin có thể **chia sẻ** từng bài của mình cho từng tài khoản theo tên đăng nhập (bảng `lesson_shares`): người nhận học với tiến độ riêng, chỉ chủ bài sửa/xoá được. Ai được vào cũng được thêm/sửa/xoá bài của chính mình.
+- **Mỗi tài khoản có bài học và tiến độ riêng**. Admin có thể **chia sẻ** từng bài của mình cho từng tài khoản theo tên đăng nhập (bảng `lesson_shares`): người nhận học với tiến độ riêng, chỉ chủ bài sửa/xoá được. Ai được vào cũng được thêm/sửa/xoá bài của chính mình. Riêng **bài nghe** luôn tự chia sẻ cho **mọi** tài khoản (không có nút chia sẻ).
 - **Màn chính** theo trải nghiệm của file HTML: danh sách bài (thụt vào được) + 6 tab (Từ vựng, Flashcard, Quiz Kanji, Ngữ pháp, Quiz ngữ pháp, Luyện dịch).
 - **Màn thêm/sửa bài** dễ dùng hơn so với ô "dán JSON" hiện tại (xem mục 7).
 - Dữ liệu (bài học + tiến độ) lưu trong **SQLite** thay vì localStorage.
@@ -116,7 +116,7 @@ Bảng (đơn vị là bài học; các bảng con lưu theo thứ tự `pos`):
 - Các bảng `user`, `session`, `account`, `verification` do Better Auth sinh (`npx @better-auth/cli generate`).
 
 Quy tắc:
-- Mọi bảng dữ liệu người dùng có `user_id`; **mọi query đều lọc theo `user_id` của session**, kể cả khi app chỉ có một người dùng. Đọc bài và ghi tiến độ dùng `visibleTo(userId)` (bài của mình + bài được chia sẻ cho mình); sửa/xoá/chia sẻ luôn kiểm tra `lessons.user_id`. Hạ quyền admin thì ngừng chia sẻ các bài của họ.
+- Mọi bảng dữ liệu người dùng có `user_id`; **mọi query đều lọc theo `user_id` của session**, kể cả khi app chỉ có một người dùng. Đọc bài và ghi tiến độ dùng `visibleTo(userId)` (bài của mình + bài được chia sẻ cho mình); sửa/xoá/chia sẻ luôn kiểm tra `lessons.user_id`. Ngoại lệ có chủ đích: bài nghe ai đăng nhập cũng đọc và ghi tiến độ của mình được; sửa/xoá/nháp vẫn chỉ chủ bài (`mine()` trong `src/db/queries/listening.ts`). Hạ quyền admin thì ngừng chia sẻ các bài của họ.
 - Xoá bài thì cascade xuống bảng con và bảng tiến độ.
 - Đổi schema thì chạy `npm run db:generate`, commit file trong `drizzle/`, **không sửa migration đã commit**.
 - Tiến độ trước đây nằm trong localStorage (`nn-prog`, `nn-local`). Trang Settings có nút "Nhập từ trình duyệt" đọc các key này một lần và ghi vào DB.
@@ -194,6 +194,7 @@ Chi tiết ở [docs/SRS-luyen-nghe.md](docs/SRS-luyen-nghe.md) mục 3–5. Nh�
 - Điểm dừng dựa vào `getCurrentTime()` của player, không dựa vào đồng hồ. Gọi `unloadModule("captions")` **mỗi lần** player chuyển sang đang phát, vì YouTube tự bật lại phụ đề.
 - `seekTo` khi player không ở trạng thái tạm dừng sẽ tự phát, nên `cue()` chờ player dừng hẳn rồi mới tua.
 - Lần phát đầu phải từ một cú bấm thật; test bằng script cần Chrome có cửa sổ và sự kiện chuột thật. Trình duyệt trong VS Code chỉ hiện khung đen.
+- Dán bản chép lời là tự chia câu: `parseTranscript` (đọc mốc giờ) → `tidyTranscript` (ghép câu, bỏ khoảng trắng do ngắt dòng, bỏ câu hỏi và lượt đọc lại). Không lấy được từ link: YouTube trả bản chép lời rỗng cho yêu cầu ngoài player của họ.
 - Không đưa lời thoại của sách vào git, tài liệu hay dữ liệu test.
 
 ### 7.2 Màn thêm/sửa bài (`/lessons/new`, `/lessons/[id]/edit`)
@@ -271,4 +272,4 @@ npm run db:studio               # xem dữ liệu
 5. ✅ Màn thêm/sửa bài: 3 cách nhập (JSON từ AI + prompt mẫu ở `src/lib/ai-prompt.ts`, bảng TSV/CSV, soạn tay), stepper, nháp tự lưu, xem trước. Sửa bài giữ ID dòng cũ nên không mất tiến độ (`updateLesson`).
 6. Settings: sao lưu/khôi phục JSON, nhập tiến độ từ localStorage.
 7. Security headers, `/security-review`, deploy Vercel + Turso, kiểm tra trên điện thoại.
-8. Luyện nghe theo [docs/SRS-luyen-nghe.md](docs/SRS-luyen-nghe.md): ✅ M1 soạn và nghe (chưa thử trên iPhone/Android). Còn M2 (trước khi nghe, chia sẻ), M3 (ghi âm); M4 chờ chọn gói AI vì S2 chưa đạt.
+8. Luyện nghe theo [docs/SRS-luyen-nghe.md](docs/SRS-luyen-nghe.md): ✅ M1 soạn và nghe (chưa thử trên iPhone/Android). Bài nghe tự chia sẻ cho mọi tài khoản. Còn M2 (trước khi nghe, xem tiến độ người học), M3 (ghi âm); M4 chờ chọn gói AI vì S2 chưa đạt.

@@ -1,19 +1,21 @@
 import { Fragment } from "react";
 import type { FullLesson } from "@/db/queries/lessons";
-import { buildGrammarQuiz, type GrammarQuestion } from "@/lib/quiz";
+import { buildGrammarQuiz, splitBlank, type GrammarQuestion } from "@/lib/quiz";
 import { Rich } from "../Rich";
 import { Quiz } from "./Quiz";
 import styles from "./lesson.module.css";
 
-const BLANK = /（　）|\(\s*\)/;
-
 /** Shows the question with its blank replaced by "？" (or the answer once picked). */
 function Question({ text, fill }: { text: string; fill: string }) {
-  const parts = text.split(BLANK);
+  const parts = splitBlank(text);
   return parts.map((p, i) => (
     <Fragment key={i}>
-      {p}
-      {i < parts.length - 1 && <span className={styles.blank}>{fill}</span>}
+      <Rich text={p} />
+      {i < parts.length - 1 && (
+        <span className={styles.blank}>
+          <Rich text={fill} />
+        </span>
+      )}
     </Fragment>
   ));
 }

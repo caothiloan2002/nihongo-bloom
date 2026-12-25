@@ -45,6 +45,12 @@ export function buildKanjiQuiz<V extends QuizVocab>(vocab: readonly V[], rand: (
     });
 }
 
+const BLANK = /（　）|\(\s*\)/;
+
+/** The text around a question's blank. A highlight that spans the blank is dropped, as its two halves would show as "[[" and "]]". */
+export const splitBlank = (q: string): string[] =>
+  q.replace(/\[\[(.+?)\]\]/g, (all, inner: string) => (BLANK.test(inner) ? inner : all)).split(BLANK);
+
 export type GrammarQuizItem = { id: string; ctx: string; q: string; o: string[]; a: number; ex: string };
 export type GrammarQuestion = GrammarQuizItem & { right: string; opts: string[] };
 

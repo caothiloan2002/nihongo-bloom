@@ -2,6 +2,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { percent } from "@/lib/quiz";
+import { plain } from "@/lib/text";
+import { Rich } from "../Rich";
 import { QuizResult } from "./QuizResult";
 import styles from "./lesson.module.css";
 
@@ -86,7 +88,7 @@ export function Quiz<S, Q extends Question>({ source, build, min, empty, best, o
         <span>Đúng {score}</span>
       </div>
       {question(q, answered)}
-      <div className={`${styles.opts} ${q.opts.some((o) => o.length > 14) ? styles.one : ""}`}>
+      <div className={`${styles.opts} ${q.opts.some((o) => plain(o).length > 14) ? styles.one : ""}`}>
         {q.opts.map((o, n) => {
           const right = answered && o === q.right;
           const wrong = answered && !right && n === s.pick;
@@ -100,7 +102,9 @@ export function Quiz<S, Q extends Question>({ source, build, min, empty, best, o
               className={`${styles.opt} ${right ? styles.ok : wrong ? styles.bad : ""}`}
             >
               <kbd>{n + 1}</kbd>
-              <span>{o}</span>
+              <span>
+                <Rich text={o} />
+              </span>
               {(right || wrong) && <small lang="vi">{right ? "Đáp án" : "Bạn chọn"}</small>}
             </button>
           );

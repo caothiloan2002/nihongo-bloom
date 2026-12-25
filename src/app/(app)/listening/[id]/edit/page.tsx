@@ -19,6 +19,6 @@ async function EditListening({ params }: Pick<PageProps<"/listening/[id]/edit">,
   const user = await requireUser();
   const { id } = await params;
   const lesson = await getListening(user.id, id);
-  if (!lesson) notFound();
+  if (!lesson?.mine) notFound();
   return <ListeningEditor key={lesson.id} lesson={lesson} draft={await getListeningDraft(user.id, lesson.id)} />;
 }

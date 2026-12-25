@@ -57,6 +57,14 @@
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: 1 1 200px; cursor: pointer; }
 .check input { width: 22px; height: 22px; accent-color: var(--bd); flex: none; }
 
+.tabs { display: flex; gap: 4px; padding: 5px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+.tabs button { flex: 1; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 14px; background: none; color: var(--mute); font-weight: 700; }
+.tabs button:hover { background: color-mix(in srgb, var(--line) 50%, transparent); }
+.tabs button[aria-selected="true"] { background: var(--b); color: #05263b; }
+.passage { padding: 18px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; }
+.passage p { margin: 0; font-size: 20px; line-height: 2.2; }
+.passage [aria-current] { background: var(--b5); color: var(--bd); border-radius: 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
 .rows button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 8px 20px; border: 0; background: none; text-align: left; }
 .rows button[aria-current] { background: var(--b5); color: var(--bd); }
 .rows span { font-size: 14px; color: var(--mute); }

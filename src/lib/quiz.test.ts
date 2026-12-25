@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import sample from "../../scripts/seed-data/lesson-01.json";
-import { buildGrammarQuiz, buildKanjiQuiz, percent, shuffle } from "./quiz";
+import { buildGrammarQuiz, splitBlank, buildKanjiQuiz, percent, shuffle } from "./quiz";
 
 const vocab = sample.vocab.map((v, i) => ({
   id: String(i),
@@ -56,4 +56,10 @@ describe("helpers", () => {
     expect(percent(2, 3)).toBe(67);
     expect(percent(0, 0)).toBe(0);
   });
+});
+
+it("splits a grammar question at its blank, keeping furigana markup whole", () => {
+  expect(splitBlank("健康{けんこう}のために（　）います。")).toEqual(["健康{けんこう}のために", "います。"]);
+  expect(splitBlank("[[毎日]]歩{ある}く[[こと( )]]。")).toEqual(["[[毎日]]歩{ある}くこと", "。"]);
+  expect(splitBlank("正しい文はどれですか。")).toEqual(["正しい文はどれですか。"]);
 });

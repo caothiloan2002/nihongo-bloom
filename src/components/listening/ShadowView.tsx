@@ -50,6 +50,7 @@ function Shadow({ lesson, preview }: { lesson: FullListening; preview: boolean }
   const [phase, setPhase] = useState<"idle" | "playing" | "pausing">("idle");
   const [resumeAt, setResumeAt] = useState(0);
   const [script, setScript] = useState(false);
+  const [tab, setTab] = useState<"list" | "full">("list");
   const [slow, setSlow] = useFlag("nn-slow", false);
   const [auto, setAuto] = useFlag("nn-autopause", true);
   const [slowRate, setSlowRate] = useState<number | null>(0.8);
@@ -127,9 +128,9 @@ function Shadow({ lesson, preview }: { lesson: FullListening; preview: boolean }
           <h1>
             {lesson.title} {lesson.titleJa && <span lang="ja">{lesson.titleJa}</span>}
           </h1>
-          <p>{[lesson.level, lesson.source, `Đã luyện ${practised.size}/${sentences.length} câu`].filter(Boolean).join(" · ")}</p>
+          <p>{[lesson.level, lesson.source, !lesson.mine && `${lesson.author} soạn`, `Đã luyện ${practised.size}/${sentences.length} câu`].filter(Boolean).join(" · ")}</p>
         </div>
-        {!preview && (
+        {!preview && lesson.mine && (
           <Menu
             label="Thêm thao tác với bài nghe"
             icon={
@@ -141,7 +142,7 @@ function Shadow({ lesson, preview }: { lesson: FullListening; preview: boolean }
             <Link className="btn gh" href={`/listening/${lesson.id}/edit`}>
               Sửa bài
             </Link>
-            <DeleteButton action={() => deleteListeningAction(lesson.id)} />
+            <DeleteButton action={() => deleteListeningAction(lesson.id)} confirm="Bấm lần nữa để xoá với mọi người" />
           </Menu>
         )}
       </header>
@@ -223,17 +224,37 @@ function Shadow({ lesson, preview }: { lesson: FullListening; preview: boolean }
         </section>
       </div>
 
-      <ol className={styles.rows}>
-        {sentences.map((s, i) => (
-          <li key={s.id}>
-            <button type="button" aria-current={i === index || undefined} onClick={() => goTo(i)}>
-              <b>Câu {i + 1}</b>
-              <span>{seconds(s.endMs - s.startMs)} giây</span>
-              {practised.has(s.id) && <span className={styles.done}>Đã luyện</span>}
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className={styles.tabs} role="tablist" aria-label="Nội dung bài nghe">
+        <button type="button" role="tab" aria-selected={tab === "list"} onClick={() => setTab("list")}>
+          Từng câu
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "full"} onClick={() => setTab("full")}>
+          Toàn bộ lời thoại
+        </button>
+      </div>
+      {tab === "list" ? (
+        <ol className={styles.rows} role="tabpanel" aria-label="Từng câu">
+          {sentences.map((s, i) => (
+            <li key={s.id}>
+              <button type="button" aria-current={i === index || undefined} onClick={() => goTo(i)}>
+                <b>Câu {i + 1}</b>
+                <span>{seconds(s.endMs - s.startMs)} giây</span>
+                {practised.has(s.id) && <span className={styles.done}>Đã luyện</span>}
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <section className={styles.passage} role="tabpanel" aria-label="Toàn bộ lời thoại">
+          <p lang="ja">
+            {sentences.map((s, i) => (
+              <span key={s.id} aria-current={i === index || undefined}>
+                <Rich text={s.script} />
+              </span>
+            ))}
+          </p>
+        </section>
+      )}
     </article>
   );
 }

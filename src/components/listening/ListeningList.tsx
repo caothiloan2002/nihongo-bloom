@@ -40,6 +40,7 @@ export function ListeningList({ lessons }: { lessons: ListeningRow[] }) {
                 <span className={styles.name}>
                   <b>{l.title}</b>
                   {l.titleJa && <span lang="ja">{l.titleJa}</span>}
+                  {!l.mine && <small className={styles.mute}>{l.author} soạn</small>}
                 </span>
                 <span className={styles.meta}>
                   {l.level}

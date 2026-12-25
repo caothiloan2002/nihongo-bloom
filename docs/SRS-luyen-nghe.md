@@ -28,11 +28,11 @@ Giúp người học N4 lên N3 đi từ nghe hiểu đến tự nói, qua ba b�
 
 | Vai trò | Là ai | Được làm gì |
 |---|---|---|
-| Học viên | Mọi tài khoản đang hoạt động | Học bài nghe của mình và bài được chia sẻ, với tiến độ riêng |
+| Học viên | Mọi tài khoản đang hoạt động | Học mọi bài nghe, với tiến độ riêng |
 | Người soạn | Mọi tài khoản, với bài của chính mình | Tạo, sửa, xoá bài nghe |
-| Admin | Tài khoản có quyền `admin` | Như người soạn, thêm quyền chia sẻ bài của mình theo tên đăng nhập và xem tiến độ người nhận |
+| Admin | Tài khoản có quyền `admin` | Như người soạn, thêm quyền xem tiến độ người học bài của mình |
 
-Quyền giống hệt phần bài học hiện có.
+Khác phần bài học: bài nghe luôn tự chia sẻ cho mọi tài khoản, không chọn từng người.
 
 ### 1.3 Phạm vi
 
@@ -105,7 +105,7 @@ Ba bước là ba tab, chuyển tự do. Bước trên URL đổi bằng `window
 | Đường dẫn | Màn hình | Ai vào được |
 |---|---|---|
 | `/listening` | Danh sách bài nghe | Mọi tài khoản |
-| `/listening/[id]` | Học bài nghe | Chủ bài và người được chia sẻ |
+| `/listening/[id]` | Học bài nghe | Mọi tài khoản đã đăng nhập |
 | `/listening/new` | Soạn bài mới | Mọi tài khoản |
 | `/listening/[id]/edit` | Sửa bài | Chủ bài |
 
@@ -187,6 +187,7 @@ Mức ưu tiên: **Must** là bắt buộc để ra mắt; **Should** là nên c
 
 **FR-B02. Script ẩn mặc định (Must, US-04).**
 - *When* chuyển sang một câu bất kỳ, *then* `scriptVisible = false`.
+- Dưới player có hai tab: "Từng câu" (mặc định khi mở bài) và "Toàn bộ lời thoại". *When* mở tab thứ hai, *then* hiện nguyên cả đoạn văn liền mạch, câu đang luyện được tô sáng; tiếng đang phát không ngắt.
 - *When* bật hoặc tắt script giữa lúc đang phát, *then* tiếng không ngắt và vị trí không đổi.
 - *Given* script đang hiện, *then* có furigana và ghi chú nhịp, ngữ điệu nếu người soạn đã nhập.
 - *Given* video có phụ đề tự động, *when* phát bất kỳ câu nào, *then* phụ đề của YouTube không hiện. YouTube tự bật phụ đề và bật lại sau mỗi lần dừng, nên phải gọi `unloadModule("captions")` **mỗi lần** player chuyển sang trạng thái đang phát. Hàm này không có trong tài liệu chính thức; nếu một ngày nó ngừng chạy thì hiện nhắc nhở "Bấm CC trên video để tắt phụ đề."
@@ -274,10 +275,11 @@ Các bước: `Video & bản chép lời → Câu → Cụm từ → Gợi mở 
 - *When* link sai hoặc video không cho nhúng, *then* báo lỗi ngay ở ô nhập.
 
 **FR-D02. Dán bản chép lời (Must).** Có hướng dẫn 3 bước lấy bản chép lời trên YouTube. App nhận mốc giờ `m:ss` và `h:mm:ss`, nằm cùng dòng hoặc ở dòng riêng phía trên lời thoại.
-- *When* dán, *then* mỗi đoạn thành một câu nháp; mốc kết thúc tạm lấy bằng mốc bắt đầu của đoạn sau.
+- *When* dán, *then* app tự ghép các đoạn thành câu trọn vẹn, bỏ khoảng trắng do ngắt dòng, chỉ giữ lượt đọc đầu (bỏ câu hỏi 問題 và các lượt đọc lại, có báo khoảng thời gian đã bỏ) rồi chuyển sang bước Câu. Mốc ở giữa đoạn chia theo tỉ lệ số ký tự.
+- *When* bỏ chọn ô "Tự ghép thành câu…", *then* mỗi đoạn thành một câu nháp; mốc kết thúc tạm lấy bằng mốc bắt đầu của đoạn sau.
 - *Given* có dòng không hiểu được, *then* chỉ ra số dòng, không âm thầm bỏ qua.
 - *Given* bài đã có câu, *when* dán lại, *then* hỏi trước khi thay toàn bộ.
-- Luôn hiện nhắc nhở: "Phụ đề tự động hay sai chữ và không ngắt theo câu. Hãy nghe và sửa lại."
+- Luôn hiện nhắc nhở: "Phụ đề tự động có thể sai chữ, và mốc giờ giữa đoạn là ước lượng. Hãy nghe thử và chỉnh câu nào bị lệch."
 
 **FR-D03. Sửa câu (Must).** Tách một câu tại vị trí con trỏ, gộp với câu sau, thêm, xoá, sửa chữ. Nhập furigana theo cú pháp có sẵn `漢字{かんじ}`, có xem trước ngay.
 - *When* tách, *then* câu đầu giữ mốc bắt đầu, câu sau giữ mốc kết thúc; mốc ở giữa chia theo tỉ lệ số ký tự để người soạn chỉnh tiếp.
@@ -295,11 +297,11 @@ Các bước: `Video & bản chép lời → Câu → Cụm từ → Gợi mở 
 
 ### 4.E Danh sách, tiến độ, chia sẻ (US-10, mới)
 
-> **US-10:** Là học viên, tôi muốn thấy mình đã học tới đâu ở từng bài nghe. Là admin, tôi muốn chia sẻ bài nghe cho từng người và xem tiến độ của họ.
+> **US-10:** Là học viên, tôi muốn thấy mình đã học tới đâu ở từng bài nghe. Là người soạn, tôi muốn bài nghe của mình tự hiện với mọi tài khoản. Là admin, tôi muốn xem tiến độ của họ.
 
-**FR-E01. Danh sách (Must).** Bài của mình và bài được chia sẻ, xếp theo số bài. Có ô tìm không cần dấu khi có từ 9 bài.
+**FR-E01. Danh sách (Must).** Mọi bài nghe của mọi người soạn, xếp theo số bài; số bài đánh chung cho cả danh sách. Có ô tìm không cần dấu khi có từ 9 bài.
 - *Given* đã nghe hết 3 trong 6 câu, *then* dòng của bài ghi "Đã luyện 3/6 câu".
-- *Given* bài của người khác chưa chia sẻ cho mình, *then* bài không có trong danh sách.
+- *Given* bài của người khác, *then* dòng của bài ghi "<tên người soạn> soạn".
 
 **FR-E02. Hoàn thành từng bước (Must).** Không khoá bước nào. Dấu ✓ hiện theo thứ tự: bước sau làm trước thì ghi "Đã làm", và thành ✓ khi các bước trước đã xong.
 
@@ -311,15 +313,14 @@ Các bước: `Video & bản chép lời → Câu → Cụm từ → Gợi mở 
 
 - *Given* làm xong bước 3 trước bước 1, *then* bước 3 ghi "Đã làm"; *when* bước 1 và 2 xong, *then* cả ba bước đều có ✓.
 
-**FR-E03. Chia sẻ (Must).** Chủ bài là admin thêm hoặc ngừng chia sẻ theo tên đăng nhập. Người nhận có tiến độ riêng, không sửa hay xoá được bài. Admin bị hạ quyền thì các bài nghe của họ ngừng được chia sẻ, như bài học hiện nay.
-- *When* ngừng chia sẻ, *then* người nhận nhận 404 ở lần mở kế tiếp; tiến độ của họ được giữ lại để dùng khi chia sẻ lại.
-- *When* chủ bài không phải admin, *then* không có nút chia sẻ và server từ chối yêu cầu chia sẻ.
+**FR-E03. Tự chia sẻ (Must).** Bài nghe vừa lưu là mọi tài khoản học được, dù người soạn có phải admin hay không. Không có nút chia sẻ hay ngừng chia sẻ. Mỗi người có tiến độ riêng; chỉ chủ bài sửa hay xoá được.
+- *When* người khác mở trang sửa của bài, *then* nhận 404; server cũng từ chối yêu cầu sửa, xoá và lưu nháp của họ.
 
 **FR-E04. Xem tiến độ người nhận (Should).** Chủ bài thấy: các bước đã xong, số câu đã luyện, điểm AI cao nhất, lần học gần nhất. Không thấy transcript, câu trả lời hay bản ghi.
 - *Given* người nhận chưa học, *then* dòng của họ ghi "Chưa học".
 
 **FR-E05. Xoá bài (Must).** Chỉ chủ bài, xác nhận hai lần, xoá kèm toàn bộ dữ liệu con và tiến độ.
-- *When* xoá bài, *then* người được chia sẻ không còn thấy bài và nhận 404 khi mở link cũ.
+- *When* xoá bài, *then* mọi người không còn thấy bài và nhận 404 khi mở link cũ.
 
 ---
 
@@ -807,7 +808,7 @@ Nội dung hộp đồng ý:
 Âm thanh và lời thoại thuộc giáo trình *Shin Mainichi no Kikitori 50-nichi*. Kênh YouTube là bên thứ ba, và chưa rõ kênh có quyền đăng hay không.
 
 - App chỉ nhúng player, không tải hay lưu âm thanh.
-- Script do người soạn dán vào, nằm trong database, chỉ người đã đăng nhập và được chia sẻ mới xem được. Không đưa script vào git, tài liệu hay dữ liệu mẫu.
+- Script do người soạn dán vào, nằm trong database, chỉ người đã đăng nhập mới xem được. Không đưa script vào git, tài liệu hay dữ liệu mẫu.
 - Video có thể bị gỡ bất cứ lúc nào. Khi đó chủ bài đổi video và căn lại mốc; script và thẻ vẫn còn.
 - Không thu tiền cho việc xem video nhúng (chính sách YouTube).
 
@@ -880,7 +881,7 @@ Mỗi mốc dùng thử được trên web thật. Có thể ra mắt sau M3 n�
 | Mốc | Làm gì | Xong khi |
 |---|---|---|
 | **M1. Soạn và nghe** | Bảng dữ liệu, mục điều hướng, danh sách, màn soạn bài (FR-D01…D04, D06), phát từng câu (FR-B01…B04, B07), FR-E01, FR-E05 | Người soạn tự tạo Bài 1 từ link và bản chép lời; nghe từng câu chạy trên máy tính và iPhone |
-| **M2. Trước khi nghe** | FR-A01…A06, FR-D05, tiến độ và chia sẻ (FR-E02…E04) | Học viên được chia sẻ Bài 1 làm hết bước 1; admin thấy tiến độ của họ |
+| **M2. Trước khi nghe** | FR-A01…A06, FR-D05, tiến độ (FR-E02, FR-E04) | Học viên làm hết bước 1 của Bài 1; admin thấy tiến độ của họ |
 | **M3. Ghi âm** | Header micro, FR-B05, B06, B08, A07 | Ghi, ghi đè, so sánh chạy trên Chrome và iPhone; từ chối micro có hướng dẫn |
 | **M4. Kể lại và AI** | FR-C01…C09, endpoint chấm, đồng ý, hạn mức | Checklist Bài 1 ở mục 11.2 đạt hết |
 
@@ -905,9 +906,7 @@ src/lib/gemini.ts                                 Gọi Gemini, server-only
 | Cần | Đã có |
 |---|---|
 | Kiểm tra đăng nhập, quyền | `requireUser()`, `requireAdmin()`, `getCurrentUser()` ở `src/lib/session.ts` |
-| Lọc bài được xem, chia sẻ | Làm theo `visibleTo()`, `setLessonShare()` ở `src/db/queries/lessons.ts` |
 | Sửa bài giữ mã dòng cũ | Làm theo `updateLesson()` cùng file |
-| Ngừng chia sẻ khi hạ quyền | Mở rộng chỗ đang làm việc này trong `src/db/queries/accounts.ts` |
 | Lưu tiến độ nền, báo lỗi | Cách làm của `LessonView.tsx`; `ToastProvider`, `useToast` ở `src/components/lesson/shared.tsx` |
 | Furigana | `Rich`, `Word` ở `src/components/Rich.tsx` |
 | Phát âm | `speak()` ở `src/lib/speech.ts`, `SpeakButton` ở `shared.tsx` |
@@ -929,7 +928,7 @@ src/lib/gemini.ts                                 Gọi Gemini, server-only
 | `recorderReducer` | Mọi dòng của bảng 5.2 |
 | `stepMarks` | Làm bước 3 trước bước 1 |
 
-Ngoài ra: test `listeningLessonSchema` (câu chồng nhau, vượt video) và `feedbackSchema` (điểm 26, thiếu trường); test hạn mức với hai yêu cầu cùng lúc; test người không được chia sẻ nhận 404 ở trang, ảnh và endpoint chấm.
+Ngoài ra: test `listeningLessonSchema` (câu chồng nhau, vượt video) và `feedbackSchema` (điểm 26, thiếu trường); test hạn mức với hai yêu cầu cùng lúc; test người không phải chủ bài không sửa, xoá hay lưu nháp được.
 
 ---
 
@@ -970,7 +969,7 @@ Ngoài ra: test `listeningLessonSchema` (câu chồng nhau, vượt video) và `
 Video `9mgQjDRKg9w`, dài 4:43. Làm trên một máy tính (Chrome) và một iPhone (Safari).
 
 - [ ] Admin soạn xong Bài 1 chỉ bằng giao diện, không cần dev.
-- [ ] Admin chia sẻ cho một học viên; học viên thấy bài, người khác nhận 404.
+- [ ] Một tài khoản lưu bài nghe; tài khoản khác thấy và học được bài, nhưng mở trang sửa thì nhận 404.
 - [ ] Thẻ cụm từ không lộ chữ hay nghĩa trước khi nghe; nối cụm xong có kết quả.
 - [ ] Nháp はじめに còn nguyên khi mở trên máy khác.
 - [ ] Nghe hết các câu với tự tạm dừng; "Bỏ qua" chạy; bật script không làm ngắt tiếng.
